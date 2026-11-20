@@ -29,7 +29,8 @@
     "typecheck": "tsc --noEmit",
     "dist": "npm run typecheck && electron-vite build && electron-builder --win --publish never",
     "dist:dir": "npm run build && electron-builder --win --dir --publish never",
-    "assets": "node scripts/make-assets.mjs && node scripts/make-icon.mjs"
+    "assets": "node scripts/make-assets.mjs && node scripts/make-icon.mjs",
+    "test": "node --experimental-strip-types --test src/main/updater-cache.test.ts"
   },
   "devDependencies": {
     "@types/node": "^20.17.9",
