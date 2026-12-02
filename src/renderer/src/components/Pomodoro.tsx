@@ -1,4 +1,5 @@
-import type { Settings } from '@shared/types'
+import { useMemo } from 'react'
+import { localDayKey, type Settings } from '@shared/types'
 import type { PomodoroController } from '../hooks/usePomodoro'
 import type { TFunction } from '../lib/i18n'
 import { cn, formatCountdown } from '../lib/utils'
@@ -7,13 +8,23 @@ import { ResetIcon, SkipIcon } from './icons'
 interface PomodoroProps {
   controller: PomodoroController
   settings: Settings
+  /** local day key → finished focus sessions */
+  history: Record<string, number>
+  onPatch: (patch: Partial<Settings>) => void
   t: TFunction
 }
 
 const RADIUS = 52
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
-export function Pomodoro({ controller, settings, t }: PomodoroProps) {
+/** Classic pomodoro rhythms, one tap away. */
+const PRESETS = [
+  { id: 'classic', label: '25 / 5', work: 25, short: 5, long: 15 },
+  { id: 'deep', label: '50 / 10', work: 50, short: 10, long: 20 },
+  { id: 'sprint', label: '15 / 3', work: 15, short: 3, long: 10 }
+] as const
+
+export function Pomodoro({ controller, settings, history, onPatch, t }: PomodoroProps) {
   const { phase, running, remainingMs, progress, sessionsToday } = controller
 
   const label =
@@ -25,6 +36,25 @@ export function Pomodoro({ controller, settings, t }: PomodoroProps) {
   const accentChannel = phase === 'work' ? '--accent-1' : phase === 'short' ? '--accent-teal' : '--accent-2'
   const accent = `rgb(var(${accentChannel}))`
   const dots = Math.max(4, settings.pomodoro.longEvery)
+
+  const week = useMemo(() => {
+    const today = new Date()
+    const days: Array<{ key: string; day: number; count: number; isToday: boolean }> = []
+    for (let offset = 6; offset >= 0; offset -= 1) {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset)
+      const key = localDayKey(date)
+      days.push({
+        key,
+        day: date.getDate(),
+        count: history[key] ?? 0,
+        isToday: offset === 0
+      })
+    }
+    return days
+  }, [history])
+
+  const weekTotal = week.reduce((sum, entry) => sum + entry.count, 0)
+  const weekMax = Math.max(1, ...week.map((entry) => entry.count))
 
   return (
     <div className="animate-rise space-y-2.5">
@@ -97,6 +127,86 @@ export function Pomodoro({ controller, settings, t }: PomodoroProps) {
               <SkipIcon size={13} />
             </button>
           </div>
+
+          <div className="mt-3 flex items-center gap-1.5">
+            {PRESETS.map((preset) => {
+              const active =
+                settings.pomodoro.work === preset.work &&
+                settings.pomodoro.short === preset.short &&
+                settings.pomodoro.long === preset.long
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={active}
+                  title={`${preset.work} / ${preset.short} / ${preset.long}`}
+                  onClick={() =>
+                    onPatch({
+                      pomodoro: {
+                        ...settings.pomodoro,
+                        work: preset.work,
+                        short: preset.short,
+                        long: preset.long
+                      }
+                    })
+                  }
+                  className={cn(
+                    'num rounded-lg border-2 px-2 py-1 text-[9.5px] font-bold transition active:translate-y-[1px]',
+                    active
+                      ? 'border-accent-cyan/40 bg-accent-cyan/10 text-accent-cyan'
+                      : 'border-[#e9eaee] bg-white text-ink-900/45 hover:text-ink-900/70'
+                  )}
+                >
+                  {preset.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="glass px-3 py-2.5">
+        <div className="flex items-baseline justify-between">
+          <p className="text-[8.5px] font-bold uppercase tracking-[0.1em] text-ink-900/45">
+            {t('stats.week')}
+          </p>
+          <span className="num text-[9.5px] font-semibold text-ink-900/55">
+            {weekTotal} {t('pomodoro.sessions')}
+          </span>
+        </div>
+        <div className="mt-2 flex h-[52px] items-end gap-1.5">
+          {week.map((entry) => (
+            <div key={entry.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+              <div className="flex h-full w-full items-end">
+                <div
+                  title={`${entry.key} · ${entry.count}`}
+                  className={cn(
+                    'w-full rounded-md transition-[height] duration-300 ease-out',
+                    entry.isToday
+                      ? 'bg-accent-cyan'
+                      : entry.count > 0
+                        ? 'bg-accent-cyan/30'
+                        : 'bg-ink-900/[0.07]'
+                  )}
+                  style={{
+                    height: `${
+                      entry.count > 0
+                        ? Math.max(12, Math.round((entry.count / weekMax) * 100))
+                        : 4
+                    }%`
+                  }}
+                />
+              </div>
+              <span
+                className={cn(
+                  'num text-[8px]',
+                  entry.isToday ? 'font-bold text-ink-900/70' : 'text-ink-900/35'
+                )}
+              >
+                {entry.day}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 

@@ -66,6 +66,34 @@ export default function App() {
   const noticeTimer = useRef<number | null>(null)
   const wasExpanded = useRef(false)
   const morphRef = useRef<HTMLDivElement | null>(null)
+  const undoSnapshot = useRef<Task[] | null>(null)
+  const undoTimer = useRef<number | null>(null)
+  const [undoLabel, setUndoLabel] = useState<string | null>(null)
+  const dragRef = useRef<{ startX: number; startY: number; moved: boolean } | null>(null)
+  const draggedRef = useRef(false)
+
+  const rememberUndo = useCallback((snapshot: Task[], label: string) => {
+    undoSnapshot.current = snapshot
+    setUndoLabel(label)
+    if (undoTimer.current) window.clearTimeout(undoTimer.current)
+    undoTimer.current = window.setTimeout(() => {
+      undoSnapshot.current = null
+      setUndoLabel(null)
+      undoTimer.current = null
+    }, 7000)
+  }, [])
+
+  const performUndo = useCallback(() => {
+    const snapshot = undoSnapshot.current
+    if (!snapshot) return
+    undoSnapshot.current = null
+    setUndoLabel(null)
+    if (undoTimer.current) {
+      window.clearTimeout(undoTimer.current)
+      undoTimer.current = null
+    }
+    setTasks(snapshot)
+  }, [setTasks])
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 1000)
@@ -76,6 +104,7 @@ export default function App() {
       if (collapseTimer.current) window.clearTimeout(collapseTimer.current)
       if (closeTimer.current) window.clearTimeout(closeTimer.current)
       if (noticeTimer.current) window.clearTimeout(noticeTimer.current)
+      if (undoTimer.current) window.clearTimeout(undoTimer.current)
     }
   }, [])
 
@@ -129,6 +158,8 @@ export default function App() {
   }, [onboarding])
 
   const expandIsland = useCallback(() => {
+    // A drag is a move, not a click: never unfold while the pill is being pulled.
+    if (dragRef.current) return
     if (collapseTimer.current) {
       window.clearTimeout(collapseTimer.current)
       collapseTimer.current = null
@@ -187,15 +218,53 @@ export default function App() {
     }, 900)
   }, [onboarding, collapseIsland])
 
+  const onPillPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    draggedRef.current = false
+    dragRef.current = { startX: event.screenX, startY: event.screenY, moved: false }
+    window.mili.beginIslandDrag(event.screenX, event.screenY)
+  }, [])
+
+  const onPillPointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag) return
+    const dx = event.screenX - drag.startX
+    const dy = event.screenY - drag.startY
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return
+    if (!drag.moved && event.currentTarget.hasPointerCapture(event.pointerId) === false) {
+      // Captured only once it really is a drag, so a plain click still reaches
+      // the pill's own button.
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }
+    drag.moved = true
+    draggedRef.current = true
+    window.mili.moveIslandDrag(event.screenX, event.screenY)
+  }, [])
+
+  const endPillDrag = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return
+    dragRef.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    window.mili.endIslandDrag()
+  }, [])
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return
-      if (settingsOpen) setSettingsOpen(false)
-      else collapseIsland()
+      if (event.key === 'Escape') {
+        if (settingsOpen) setSettingsOpen(false)
+        else collapseIsland()
+        return
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && undoSnapshot.current) {
+        event.preventDefault()
+        performUndo()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [settingsOpen, collapseIsland])
+  }, [settingsOpen, collapseIsland, performUndo])
 
   const showToast = useCallback((message: string) => {
     setToast(message)
@@ -306,6 +375,35 @@ export default function App() {
     )
   }
 
+  const deleteTask = useCallback(
+    (id: string) => {
+      if (!tasks.some((task) => task.id === id)) return
+      rememberUndo(tasks, t('undo.deleted'))
+      setTasks(tasks.filter((task) => task.id !== id))
+    },
+    [tasks, rememberUndo, setTasks, t]
+  )
+
+  const clearDone = useCallback(() => {
+    if (!tasks.some((task) => task.done)) return
+    rememberUndo(tasks, t('undo.cleared'))
+    setTasks(tasks.filter((task) => !task.done))
+  }, [tasks, rememberUndo, setTasks, t])
+
+  // The tray mirrors the timer and mirrors its own quick actions back.
+  useEffect(() => {
+    void window.mili.reportPomodoro({ phase: pomodoro.phase, running: pomodoro.running })
+  }, [pomodoro.phase, pomodoro.running])
+
+  useEffect(
+    () =>
+      window.mili.onTrayAction((action) => {
+        if (action === 'pomodoro-toggle') pomodoro.toggle()
+        else if (action === 'water-add') addWater()
+      }),
+    [pomodoro.toggle, addWater]
+  )
+
   const hour = now.getHours()
   const mood: MascotMood = celebrating
     ? 'happy'
@@ -338,9 +436,19 @@ export default function App() {
       // so growing or shrinking the window never moves or stretches the pill.
       <div
         className={cn(
-          'flex h-full w-full items-start justify-center',
+          'flex h-full w-full cursor-grab items-start justify-center active:cursor-grabbing',
           wasExpanded.current ? null : 'island-appear'
         )}
+        onPointerDown={onPillPointerDown}
+        onPointerMove={onPillPointerMove}
+        onPointerUp={endPillDrag}
+        onPointerCancel={endPillDrag}
+        onClickCapture={(event) => {
+          if (!draggedRef.current) return
+          draggedRef.current = false
+          event.preventDefault()
+          event.stopPropagation()
+        }}
       >
         <div className="h-[58px] w-[272px]">{pill}</div>
       </div>
@@ -407,15 +515,23 @@ export default function App() {
                 />
               </div>
             )}
-            {tab === 'focus' && <Pomodoro controller={pomodoro} settings={settings} t={t} />}
+            {tab === 'focus' && (
+              <Pomodoro
+                controller={pomodoro}
+                settings={settings}
+                history={data.pomodoroHistory}
+                onPatch={(patch) => void patchSettings(patch)}
+                t={t}
+              />
+            )}
             {tab === 'tasks' && (
               <Tasks
                 tasks={tasks}
                 onAdd={addTask}
                 onToggle={toggleTask}
-                onDelete={(id) => setTasks(tasks.filter((task) => task.id !== id))}
+                onDelete={deleteTask}
                 onCyclePriority={cyclePriority}
-                onClearDone={() => setTasks(tasks.filter((task) => !task.done))}
+                onClearDone={clearDone}
                 t={t}
               />
             )}
@@ -434,9 +550,25 @@ export default function App() {
 
           <Footer stats={stats} water={water} goal={settings.waterGoal} onAddWater={addWater} t={t} />
 
-          {toast && (
-            <div className="pointer-events-none absolute bottom-12 left-1/2 z-20 -translate-x-1/2 animate-pop rounded-full border border-ink-900/10 bg-white/95 px-3 py-1 text-[10px] text-ink-900/80 shadow-island">
-              {toast}
+          {(toast || undoLabel) && (
+            <div className="pointer-events-none absolute bottom-12 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-1.5">
+              {toast && (
+                <div className="animate-pop rounded-full border border-ink-900/10 bg-white/95 px-3 py-1 text-[10px] text-ink-900/80 shadow-island">
+                  {toast}
+                </div>
+              )}
+              {undoLabel && (
+                <div className="pointer-events-auto flex animate-pop items-center gap-2 rounded-full border border-ink-900/10 bg-white/95 py-1 pl-3 pr-1 text-[10px] text-ink-900/70 shadow-island">
+                  <span>{undoLabel}</span>
+                  <button
+                    type="button"
+                    onClick={performUndo}
+                    className="rounded-full bg-ink-900 px-2 py-0.5 text-[9.5px] font-bold text-white transition hover:bg-ink-900/85 active:translate-y-[1px]"
+                  >
+                    {t('undo.action')}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

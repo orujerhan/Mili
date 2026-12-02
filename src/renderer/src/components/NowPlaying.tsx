@@ -78,8 +78,52 @@ export function NowPlaying({ media, spotifyEnabled, showLyrics, onOpenSettings, 
     void window.mili.mediaCommand(action)
   }
 
-  const percent = media.durationMs > 0 ? Math.min(100, (position / media.durationMs) * 100) : 0
   const hasTrack = Boolean(media.title)
+
+  // The bridge only reports a position every ~1.2s, so a seek shows its target
+  // right away and hands over once the player agrees (or after a beat).
+  const [preview, setPreview] = useState<{ ms: number; at: number } | null>(null)
+  const previewTimer = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (previewTimer.current) window.clearTimeout(previewTimer.current)
+    },
+    []
+  )
+
+  const limit = media.durationMs > 0 ? media.durationMs : Number.POSITIVE_INFINITY
+  const shownPosition = preview
+    ? Math.min(limit, preview.ms + (media.playing ? Date.now() - preview.at : 0))
+    : position
+
+  const seekPreview = (ms: number): void => {
+    setPreview({ ms, at: Date.now() })
+    if (previewTimer.current) window.clearTimeout(previewTimer.current)
+    previewTimer.current = window.setTimeout(() => {
+      previewTimer.current = null
+      setPreview(null)
+    }, 2500)
+  }
+
+  const seekTo = (event: React.MouseEvent<HTMLDivElement>): void => {
+    if (!hasTrack || media.durationMs <= 0) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (rect.width <= 0) return
+    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+    const ms = Math.round(ratio * media.durationMs)
+    seekPreview(ms)
+    void window.mili.seekMedia(ms)
+  }
+
+  const nudge = (deltaMs: number): void => {
+    if (!hasTrack || media.durationMs <= 0) return
+    const ms = Math.min(media.durationMs, Math.max(0, Math.round(position + deltaMs)))
+    seekPreview(ms)
+    void window.mili.seekMedia(ms)
+  }
+
+  const percent = media.durationMs > 0 ? Math.min(100, (shownPosition / media.durationMs) * 100) : 0
 
   if (!spotifyEnabled) {
     return (
@@ -140,14 +184,39 @@ export function NowPlaying({ media, spotifyEnabled, showLyrics, onOpenSettings, 
               <p className="mt-0.5 truncate text-[9px] text-ink-900/40">{media.album}</p>
             ) : null}
 
-            <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-ink-900/10">
-              <div
-                className="h-full rounded-full bg-accent-cyan transition-[width] duration-500 ease-out"
-                style={{ width: `${percent}%` }}
-              />
+            <div
+              role="slider"
+              tabIndex={hasTrack ? 0 : -1}
+              aria-label={t('media.seek')}
+              aria-valuemin={0}
+              aria-valuemax={Math.round(media.durationMs / 1000)}
+              aria-valuenow={Math.round(shownPosition / 1000)}
+              onClick={seekTo}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowRight') {
+                  event.preventDefault()
+                  nudge(5000)
+                } else if (event.key === 'ArrowLeft') {
+                  event.preventDefault()
+                  nudge(-5000)
+                }
+              }}
+              title={t('media.seek')}
+              className="group -my-1 mt-0.5 cursor-pointer py-1 outline-none"
+            >
+              <div className="relative h-[3px] rounded-full bg-ink-900/10 transition-[height] duration-150 group-hover:h-[5px]">
+                <div
+                  className="h-full rounded-full bg-accent-cyan transition-[width] duration-300 ease-out"
+                  style={{ width: `${percent}%` }}
+                />
+                <span
+                  className="pointer-events-none absolute top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-accent-cyan opacity-0 transition-opacity group-hover:opacity-100"
+                  style={{ left: `calc(${percent}% - 4px)` }}
+                />
+              </div>
             </div>
             <div className="num mt-1 flex justify-between text-[8.5px] text-ink-900/40">
-              <span>{formatTrackTime(position)}</span>
+              <span>{formatTrackTime(shownPosition)}</span>
               <span>{formatTrackTime(media.durationMs)}</span>
             </div>
           </div>

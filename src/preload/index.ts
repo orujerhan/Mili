@@ -6,10 +6,12 @@ import type {
   MediaState,
   MiliBridge,
   NotifyPayload,
+  PomodoroSnapshot,
   PomodoroStats,
   Settings,
   SystemStats,
   Task,
+  TrayAction,
   UpdateState,
   WaterState
 } from '@shared/types'
@@ -34,6 +36,15 @@ const bridge: MiliBridge = {
     ipcRenderer.invoke('app:set-pomodoro-stats', stats) as Promise<void>,
   mediaCommand: (command: MediaCommand) =>
     ipcRenderer.invoke('media:command', command) as Promise<void>,
+  seekMedia: (positionMs: number) =>
+    ipcRenderer.invoke('media:seek', positionMs) as Promise<void>,
+  reportPomodoro: (snapshot: PomodoroSnapshot) =>
+    ipcRenderer.invoke('pomodoro:report', snapshot) as Promise<void>,
+  beginIslandDrag: (screenX: number, screenY: number) =>
+    ipcRenderer.send('island:drag-begin', screenX, screenY),
+  moveIslandDrag: (screenX: number, screenY: number) =>
+    ipcRenderer.send('island:drag-move', screenX, screenY),
+  endIslandDrag: () => ipcRenderer.send('island:drag-end'),
   notify: (payload: NotifyPayload) =>
     ipcRenderer.invoke('notify:show', payload) as Promise<void>,
   fetchLyrics: (query) => ipcRenderer.invoke('lyrics:fetch', query) as Promise<LyricsResult>,
@@ -45,6 +56,7 @@ const bridge: MiliBridge = {
   onMedia: (listener: (state: MediaState) => void) => subscribe('media:update', listener),
   onStats: (listener: (stats: SystemStats) => void) => subscribe('stats:update', listener),
   onSettings: (listener: (settings: Settings) => void) => subscribe('settings:update', listener),
+  onTrayAction: (listener: (action: TrayAction) => void) => subscribe('tray:action', listener),
   setIsland: (expanded: boolean) =>
     ipcRenderer.invoke('island:set', expanded) as Promise<void>,
   onIsland: (listener: (expanded: boolean) => void) => subscribe('island:update', listener),

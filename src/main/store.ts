@@ -6,6 +6,8 @@ import {
   DEFAULT_SETTINGS,
   localDayKey,
   type AppData,
+  type IslandPosition,
+  type PomodoroSettings,
   type PomodoroStats,
   type Settings,
   type Task,
@@ -16,6 +18,9 @@ let data: AppData = createDefaultData()
 let filePath = ''
 let writeTimer: NodeJS.Timeout | null = null
 let writing: Promise<void> = Promise.resolve()
+
+/** How many days of focus history to keep on disk. */
+const HISTORY_DAYS = 120
 
 function normalizeHex(value: unknown, fallback: string): string {
   return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
@@ -31,6 +36,28 @@ function legacyAccent(value: unknown): unknown {
   return value
 }
 
+function coercePosition(value: unknown): IslandPosition | null {
+  if (!value || typeof value !== 'object') return null
+  const raw = value as { x?: unknown; y?: unknown }
+  if (typeof raw.x !== 'number' || typeof raw.y !== 'number') return null
+  if (!Number.isFinite(raw.x) || !Number.isFinite(raw.y)) return null
+  return { x: Math.round(raw.x), y: Math.round(raw.y) }
+}
+
+function coercePomodoro(input: Partial<PomodoroSettings> | undefined): PomodoroSettings {
+  const base = DEFAULT_SETTINGS.pomodoro
+  const raw = input ?? {}
+  return {
+    work: clampNumber(raw.work ?? base.work, 1, 90),
+    short: clampNumber(raw.short ?? base.short, 1, 30),
+    long: clampNumber(raw.long ?? base.long, 1, 60),
+    longEvery: clampNumber(raw.longEvery ?? base.longEvery, 2, 8),
+    autoStartBreaks:
+      typeof raw.autoStartBreaks === 'boolean' ? raw.autoStartBreaks : base.autoStartBreaks,
+    autoStartWork: typeof raw.autoStartWork === 'boolean' ? raw.autoStartWork : base.autoStartWork
+  }
+}
+
 function coerceSettings(input: Partial<Settings> | undefined): Settings {
   const raw = (input ?? {}) as Partial<Settings>
   return {
@@ -40,9 +67,10 @@ function coerceSettings(input: Partial<Settings> | undefined): Settings {
     profileName:
       typeof raw.profileName === 'string' ? raw.profileName.trim().slice(0, 24) : '',
     hasOnboarded: Boolean(raw.hasOnboarded),
-    pomodoro: { ...DEFAULT_SETTINGS.pomodoro, ...(raw.pomodoro ?? {}) },
+    pomodoro: coercePomodoro(raw.pomodoro),
     reminders: { ...DEFAULT_SETTINGS.reminders, ...(raw.reminders ?? {}) },
-    waterGoal: clampNumber(raw.waterGoal ?? DEFAULT_SETTINGS.waterGoal, 1, 20)
+    waterGoal: clampNumber(raw.waterGoal ?? DEFAULT_SETTINGS.waterGoal, 1, 20),
+    islandPosition: coercePosition(raw.islandPosition)
   }
 }
 
@@ -70,6 +98,27 @@ function migrate(input: unknown): AppData {
         }))
     : []
 
+  const pomodoroStats: PomodoroStats = {
+    date:
+      typeof raw.pomodoroStats?.date === 'string' ? raw.pomodoroStats.date : base.pomodoroStats.date,
+    completed: clampNumber(raw.pomodoroStats?.completed ?? 0, 0, 99)
+  }
+
+  // 1.1.x stored only today's counter; seed the history from it so the weekly
+  // chart is not empty right after the update.
+  const pomodoroHistory: Record<string, number> = {}
+  const storedHistory = raw.pomodoroHistory
+  if (storedHistory && typeof storedHistory === 'object') {
+    for (const [day, value] of Object.entries(storedHistory)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue
+      const count = Number(value)
+      if (Number.isFinite(count)) pomodoroHistory[day] = clampNumber(count, 0, 99)
+    }
+  }
+  if (pomodoroStats.completed > 0) {
+    pomodoroHistory[pomodoroStats.date] = pomodoroStats.completed
+  }
+
   return {
     settings: coerceSettings(raw.settings),
     tasks,
@@ -78,11 +127,8 @@ function migrate(input: unknown): AppData {
       date: typeof raw.water?.date === 'string' ? raw.water.date : base.water.date,
       count: clampNumber(raw.water?.count ?? 0, 0, 99)
     },
-    pomodoroStats: {
-      date:
-        typeof raw.pomodoroStats?.date === 'string' ? raw.pomodoroStats.date : base.pomodoroStats.date,
-      completed: clampNumber(raw.pomodoroStats?.completed ?? 0, 0, 99)
-    }
+    pomodoroStats,
+    pomodoroHistory
   }
 }
 
@@ -94,6 +140,15 @@ function rolloverDay(): void {
   }
   if (data.pomodoroStats.date !== today) {
     data.pomodoroStats = { date: today, completed: 0 }
+  }
+}
+
+/** Keeps the history file bounded; days are ISO keys, so sorting works. */
+function pruneHistory(): void {
+  const days = Object.keys(data.pomodoroHistory).sort()
+  if (days.length <= HISTORY_DAYS) return
+  for (const day of days.slice(0, days.length - HISTORY_DAYS)) {
+    delete data.pomodoroHistory[day]
   }
 }
 
@@ -151,6 +206,14 @@ export function patchSettings(patch: Partial<Settings>): AppData {
   return data
 }
 
+export function setIslandPosition(position: IslandPosition | null): void {
+  const next = coercePosition(position)
+  const current = data.settings.islandPosition
+  if (current?.x === next?.x && current?.y === next?.y) return
+  data.settings = { ...data.settings, islandPosition: next }
+  scheduleSave()
+}
+
 export function setTasks(tasks: Task[]): void {
   data.tasks = Array.isArray(tasks) ? tasks : []
   scheduleSave()
@@ -174,5 +237,7 @@ export function setPomodoroStats(stats: PomodoroStats): void {
     date: typeof stats.date === 'string' ? stats.date : localDayKey(),
     completed: clampNumber(stats.completed, 0, 99)
   }
+  data.pomodoroHistory[data.pomodoroStats.date] = data.pomodoroStats.completed
+  pruneHistory()
   scheduleSave()
 }

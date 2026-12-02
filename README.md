@@ -31,7 +31,9 @@ Windows 10 or 11, x64. The binaries are not code-signed, so SmartScreen may show
 **Visual**
 - Light, flat **dynamic island**: a floating white capsule with a soft drop shadow, frameless,
   transparent and without any window border around it.
-- Floats at the top-center of the screen instead of docking to the taskbar.
+- Floats at the top-center of the screen instead of docking to the taskbar — and can be dragged
+  anywhere. Both the collapsed pill and the panel header are handles, and Mili remembers the spot
+  across restarts (`Settings → Windows → Island position` puts it back in the centre).
 - Behaves like a real dynamic island: it rests as a slim pill (clock + mascot) and expands into
   the full panel on hover or click, collapsing again when the pointer leaves, on the chevron or
   with `Esc`.
@@ -56,18 +58,21 @@ lengths and water goal, then greets you by name ever after.
   no API key, no OAuth.
 - Shows artwork, title, artist, album, progress and play/pause/next/previous controls. The album
   cover also replaces the mascot in the collapsed pill while music plays.
+- **Click or drag the progress bar to seek**, or focus it and use `←` / `→` for 5-second jumps.
 - Fetches synced **LRC lyrics from [LRCLIB](https://lrclib.net)** (free and keyless) and highlights
   the active line in time with playback.
 
-**Pomodoro** — configurable focus / short break / long break (default 25/5/15), long break every
-Nth session, today's session counter, ambient tick + completion chime (synthesized, no audio
-files) and Windows toast notifications.
+**Pomodoro** — configurable focus / short break / long break (default 25/5/15), one-tap presets
+(25/5, 50/10, 15/3), long break every Nth session, **auto-start for breaks and for the next focus
+session**, today's session counter, a **last-7-days chart**, ambient tick + completion chime
+(synthesized, no audio files) and Windows toast notifications.
 
 **Wellness** — stretch reminders (default every 50 min), the 20-20-20 eye-care rule, and a daily
 water tracker with a quick `+1` cup button, goal and counter that resets each day.
 
 **Tasks** — quick add with Enter, priority tags (low / normal / high), checkboxes, progress bar,
-clear-completed and local persistence.
+clear-completed and local persistence. Deleting a task or clearing done ones is reversible: the
+toast offers **Undo** and `Ctrl + Z` works too.
 
 **Scratchpad** — auto-saving note tab (markdown friendly), with word and character counts.
 
@@ -113,9 +118,9 @@ npm run dev
 
 ```bash
 npm run dist
-# → dist/Mili-Setup-1.1.8.exe
-# → dist/Mili-1.1.8-portable.exe
-# → dist/latest.yml, dist/Mili-Setup-1.1.8.exe.blockmap (read by electron-updater)
+# → dist/Mili-Setup-1.2.0.exe
+# → dist/Mili-1.2.0-portable.exe
+# → dist/latest.yml, dist/Mili-Setup-1.2.0.exe.blockmap (read by electron-updater)
 ```
 
 The installer is a standalone NSIS `.exe` (per-user install, optional custom directory,
@@ -130,8 +135,8 @@ self-contained `.exe` for people who do not want to install anything.
 installer to a GitHub Release whenever a version tag is pushed:
 
 ```bash
-git tag v1.1.8
-git push origin v1.1.8
+git tag v1.2.0
+git push origin v1.2.0
 ```
 
 The release page is written by the workflow from `.github/release-notes/<version>.md`: the first
@@ -147,7 +152,7 @@ The workflow also runs on manual dispatch (installer uploaded as a build artifac
 Link the download page straight at:
 
 ```
-https://github.com/orujerhan/Mili/releases/latest/download/Mili-Setup-1.1.8.exe
+https://github.com/orujerhan/Mili/releases/latest/download/Mili-Setup-1.2.0.exe
 ```
 
 Keep `version` in `package.json` in sync with the tag.
@@ -241,8 +246,9 @@ stay on your machine.
 
 - `Alt + M` — show / hide Mili (global, works from any app)
 - `Esc` — close the settings panel
-- Tray icon — click to toggle, right-click for *Always on top*, *Launch at startup*, *Check for updates*
-  (with the running version shown underneath) and *Quit*
+- Tray icon — click to toggle, right-click for quick actions: **start / pause the timer**, **+1 cup
+  of water**, *Always on top*, *Launch at startup*, *Check for updates* (with the running version
+  shown underneath) and *Quit*
 
 Closing the window hides it to the tray; use **Quit Mili** from the tray menu to exit.
 

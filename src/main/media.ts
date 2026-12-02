@@ -246,6 +246,16 @@ export class MediaWatcher {
   }
 
   async command(action: MediaCommand): Promise<void> {
+    await this.runControl(['-Action', action])
+  }
+
+  /** Seeks to an absolute position inside the current track, in milliseconds. */
+  async seek(positionMs: number): Promise<void> {
+    const target = Math.max(0, Math.round(Number(positionMs) || 0))
+    await this.runControl(['-Action', 'seek', '-PositionMs', String(target)])
+  }
+
+  private async runControl(args: string[]): Promise<void> {
     if (!this.scriptPath) return
     await new Promise<void>((resolve) => {
       const child = spawn(
@@ -258,8 +268,7 @@ export class MediaWatcher {
           'Bypass',
           '-File',
           this.scriptPath,
-          '-Action',
-          action
+          ...args
         ],
         { windowsHide: true, stdio: 'ignore' }
       )

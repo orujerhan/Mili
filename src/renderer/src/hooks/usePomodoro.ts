@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Settings } from '@shared/types'
+import type { PomodoroPhase, Settings } from '@shared/types'
 
-export type PomodoroPhase = 'work' | 'short' | 'long'
+export type { PomodoroPhase }
 
 export function phaseDurationMs(phase: PomodoroPhase, settings: Settings): number {
   const minutes =
@@ -72,16 +72,22 @@ export function usePomodoro(options: Options): PomodoroController {
         const longEvery = Math.max(1, Number(current.settings.pomodoro.longEvery) || 4)
         const nextPhase: PomodoroPhase = completed % longEvery === 0 ? 'long' : 'short'
         const nextMs = phaseDurationMs(nextPhase, current.settings)
+        // Breaks used to start on their own; the setting keeps that default but
+        // lets people stop for a manual break too.
+        const autoStart = current.settings.pomodoro.autoStartBreaks !== false
         setPhase(nextPhase)
         setRemainingMs(nextMs)
-        endAtRef.current = Date.now() + nextMs
+        endAtRef.current = autoStart ? Date.now() + nextMs : null
+        setRunning(autoStart)
         lastSecondRef.current = -1
         current.onWorkComplete(completed, nextPhase)
       } else {
         const nextMs = phaseDurationMs('work', current.settings)
+        const autoStart = current.settings.pomodoro.autoStartWork === true
         setPhase('work')
         setRemainingMs(nextMs)
-        setRunning(false)
+        endAtRef.current = autoStart ? Date.now() + nextMs : null
+        setRunning(autoStart)
         lastSecondRef.current = -1
         current.onBreakComplete()
       }

@@ -10,12 +10,14 @@
  *   -Action poll      → long running process, prints one JSON line per poll
  *   -Action playpause → one-shot control command
  *   -Action next / previous
+ *   -Action seek -PositionMs <ms> → jump to an absolute track position
  */
 
 export const MEDIA_POWERSHELL = String.raw`param(
   [string]$Action = 'poll',
   [string]$ArtPath = '',
-  [int]$IntervalMs = 1200
+  [int]$IntervalMs = 1200,
+  [int64]$PositionMs = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -165,6 +167,12 @@ function Invoke-Control($manager, [string]$actionName) {
       'previous' { $result = Await ($session.TrySkipPreviousAsync()) ([bool]) }
       'play' { $result = Await ($session.TryPlayAsync()) ([bool]) }
       'pause' { $result = Await ($session.TryPauseAsync()) ([bool]) }
+      'seek' {
+        # The API wants 100-nanosecond ticks counted from the timeline start.
+        $timeline = $session.GetTimelineProperties()
+        $ticks = [int64]$timeline.StartTime.Ticks + ([int64]$PositionMs * 10000)
+        $result = Await ($session.TryChangePlaybackPositionAsync([int64]$ticks)) ([bool])
+      }
       default { $payload.error = 'unknown-action' }
     }
     $payload.ok = [bool]$result

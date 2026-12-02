@@ -6,6 +6,7 @@
 export type Language = 'en' | 'ru'
 export type Priority = 'low' | 'normal' | 'high'
 export type MascotMood = 'idle' | 'vibing' | 'focused' | 'sleepy' | 'happy'
+export type PomodoroPhase = 'work' | 'short' | 'long'
 
 export interface PomodoroSettings {
   /** work session length in minutes */
@@ -16,6 +17,10 @@ export interface PomodoroSettings {
   long: number
   /** a long break replaces every Nth short break */
   longEvery: number
+  /** the break starts by itself when a focus session ends */
+  autoStartBreaks: boolean
+  /** the next focus session starts by itself when a break ends */
+  autoStartWork: boolean
 }
 
 export interface ReminderSettings {
@@ -23,6 +28,11 @@ export interface ReminderSettings {
   stretchMinutes: number
   eyeEnabled: boolean
   eyeMinutes: number
+}
+
+export interface IslandPosition {
+  x: number
+  y: number
 }
 
 export interface Settings {
@@ -45,6 +55,8 @@ export interface Settings {
   pomodoro: PomodoroSettings
   reminders: ReminderSettings
   waterGoal: number
+  /** last top-left of the island window, null means top-center */
+  islandPosition: IslandPosition | null
 }
 
 export interface Task {
@@ -73,6 +85,8 @@ export interface AppData {
   note: string
   water: WaterState
   pomodoroStats: PomodoroStats
+  /** local day key → finished focus sessions, kept for the weekly chart */
+  pomodoroHistory: Record<string, number>
 }
 
 /** State pushed from the main process on every media poll. */
@@ -115,6 +129,15 @@ export interface LyricsResult {
 
 export type MediaCommand = 'playpause' | 'next' | 'previous'
 
+/** Quick actions the tray offers while the island is tucked away. */
+export type TrayAction = 'pomodoro-toggle' | 'water-add'
+
+/** What the tray needs to label its pomodoro item. */
+export interface PomodoroSnapshot {
+  phase: PomodoroPhase
+  running: boolean
+}
+
 export interface NotifyPayload {
   title: string
   body: string
@@ -151,6 +174,11 @@ export interface MiliBridge {
   setWater: (water: WaterState) => Promise<void>
   setPomodoroStats: (stats: PomodoroStats) => Promise<void>
   mediaCommand: (command: MediaCommand) => Promise<void>
+  seekMedia: (positionMs: number) => Promise<void>
+  reportPomodoro: (snapshot: PomodoroSnapshot) => Promise<void>
+  beginIslandDrag: (screenX: number, screenY: number) => void
+  moveIslandDrag: (screenX: number, screenY: number) => void
+  endIslandDrag: () => void
   notify: (payload: NotifyPayload) => Promise<void>
   fetchLyrics: (query: {
     title: string
@@ -164,6 +192,7 @@ export interface MiliBridge {
   onMedia: (listener: (state: MediaState) => void) => () => void
   onStats: (listener: (stats: SystemStats) => void) => () => void
   onSettings: (listener: (settings: Settings) => void) => () => void
+  onTrayAction: (listener: (action: TrayAction) => void) => () => void
   setIsland: (expanded: boolean) => Promise<void>
   onIsland: (listener: (expanded: boolean) => void) => () => void
   getUpdateState: () => Promise<UpdateState>
@@ -185,9 +214,17 @@ export const DEFAULT_SETTINGS: Settings = {
   accent: '#0891b2',
   profileName: '',
   hasOnboarded: false,
-  pomodoro: { work: 25, short: 5, long: 15, longEvery: 4 },
+  pomodoro: {
+    work: 25,
+    short: 5,
+    long: 15,
+    longEvery: 4,
+    autoStartBreaks: true,
+    autoStartWork: false
+  },
   reminders: { stretchEnabled: true, stretchMinutes: 50, eyeEnabled: true, eyeMinutes: 20 },
-  waterGoal: 8
+  waterGoal: 8,
+  islandPosition: null
 }
 
 export function localDayKey(date = new Date()): string {
@@ -198,11 +235,13 @@ export function localDayKey(date = new Date()): string {
 }
 
 export function createDefaultData(): AppData {
+  const today = localDayKey()
   return {
     settings: { ...DEFAULT_SETTINGS },
     tasks: [],
     note: '',
-    water: { date: localDayKey(), count: 0 },
-    pomodoroStats: { date: localDayKey(), completed: 0 }
+    water: { date: today, count: 0 },
+    pomodoroStats: { date: today, completed: 0 },
+    pomodoroHistory: {}
   }
 }

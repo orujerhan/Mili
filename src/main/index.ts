@@ -11,7 +11,16 @@ import {
   Tray
 } from 'electron'
 import { join } from 'node:path'
-import type { MediaCommand, MediaState, NotifyPayload, Settings } from '@shared/types'
+import type {
+  IslandPosition,
+  MediaCommand,
+  MediaState,
+  NotifyPayload,
+  PomodoroPhase,
+  PomodoroSnapshot,
+  Settings,
+  TrayAction
+} from '@shared/types'
 import { fetchLyrics } from './lyrics'
 import { MediaWatcher, emptyMediaState } from './media'
 import { StatsMonitor } from './stats'
@@ -21,6 +30,7 @@ import {
   getData,
   loadStore,
   patchSettings,
+  setIslandPosition,
   setNote,
   setPomodoroStats,
   setTasks,
@@ -41,6 +51,15 @@ let mediaWatcher: MediaWatcher | null = null
 let statsMonitor: StatsMonitor | null = null
 let quitting = false
 let islandExpanded = false
+
+/** Top-left corner of the island; null means "top-center of the screen". */
+let islandAnchor: IslandPosition | null = null
+/** True while we move the window ourselves, so the move handler skips saving. */
+let programmaticMove = false
+let programmaticMoveTimer: NodeJS.Timeout | null = null
+let dragStart: { cursorX: number; cursorY: number; winX: number; winY: number } | null = null
+
+let pomodoro: PomodoroSnapshot = { phase: 'work', running: false }
 
 const startHidden = process.argv.includes('--hidden')
 
@@ -105,13 +124,36 @@ function toggleWindow(): void {
   }
 }
 
+function workArea(): Electron.Rectangle {
+  return screen.getPrimaryDisplay().workArea
+}
+
+/** Keeps a sized window fully inside the work area of the primary display. */
+function clampToWorkArea(
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): Electron.Rectangle {
+  const area = workArea()
+  const maxX = area.x + area.width - width
+  const maxY = area.y + area.height - height
+  return {
+    x: Math.round(Math.min(maxX, Math.max(area.x, x))),
+    y: Math.round(Math.min(maxY, Math.max(area.y, y))),
+    width,
+    height
+  }
+}
+
 function islandBounds(expanded: boolean): Electron.Rectangle {
-  const { workArea } = screen.getPrimaryDisplay()
+  const area = workArea()
   const width = expanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH
   const height = expanded ? EXPANDED_HEIGHT : COLLAPSED_HEIGHT
+  if (islandAnchor) return clampToWorkArea(islandAnchor.x, islandAnchor.y, width, height)
   return {
-    x: Math.round(workArea.x + (workArea.width - width) / 2),
-    y: Math.round(workArea.y + TOP_MARGIN),
+    x: Math.round(area.x + (area.width - width) / 2),
+    y: Math.round(area.y + TOP_MARGIN),
     width,
     height
   }
@@ -125,6 +167,12 @@ function islandBounds(expanded: boolean): Electron.Rectangle {
  */
 function animateIsland(expanded: boolean): void {
   if (!mainWindow || mainWindow.isDestroyed()) return
+  programmaticMove = true
+  if (programmaticMoveTimer) clearTimeout(programmaticMoveTimer)
+  programmaticMoveTimer = setTimeout(() => {
+    programmaticMove = false
+    programmaticMoveTimer = null
+  }, 400)
   mainWindow.setBounds(islandBounds(expanded))
 }
 
@@ -181,6 +229,15 @@ function createWindow(): void {
     mainWindow?.show()
   })
 
+  // Remember where the user parked the island. Native drags end with 'moved';
+  // our own bounds changes are skipped while programmaticMove is set.
+  mainWindow.on('moved', () => {
+    if (!mainWindow || mainWindow.isDestroyed() || programmaticMove) return
+    const [x, y] = mainWindow.getPosition()
+    islandAnchor = { x, y }
+    setIslandPosition(islandAnchor)
+  })
+
   mainWindow.on('close', (event) => {
     if (quitting) return
     if (getData().settings.minimizeToTray) {
@@ -214,12 +271,61 @@ function createWindow(): void {
   }
 }
 
+function trayText(): {
+  show: string
+  focus: string
+  water: string
+  alwaysOnTop: string
+  launch: string
+  updates: string
+  quit: string
+} {
+  const ru = getData().settings.language === 'ru'
+  return ru
+    ? {
+        show: 'Показать Mili',
+        focus: 'Фокус',
+        water: '+1 стакан воды',
+        alwaysOnTop: 'Поверх всех окон',
+        launch: 'Запуск с Windows',
+        updates: 'Проверить обновления',
+        quit: 'Выйти из Mili'
+      }
+    : {
+        show: 'Show Mili',
+        focus: 'Focus',
+        water: '+1 cup of water',
+        alwaysOnTop: 'Always on top',
+        launch: 'Launch at startup',
+        updates: 'Check for updates',
+        quit: 'Quit Mili'
+      }
+}
+
+const PHASE_LABEL: Record<PomodoroPhase, { en: string; ru: string }> = {
+  work: { en: 'focus', ru: 'фокус' },
+  short: { en: 'short break', ru: 'перерыв' },
+  long: { en: 'long break', ru: 'длинный перерыв' }
+}
+
+function sendTrayAction(action: TrayAction): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return
+  mainWindow.webContents.send('tray:action', action)
+}
+
 function rebuildTray(): void {
   if (!tray) return
   const settings = getData().settings
+  const text = trayText()
+  const ru = settings.language === 'ru'
+  const phase = PHASE_LABEL[pomodoro.phase]
+  const toggleLabel = `${pomodoro.running ? (ru ? 'Пауза' : 'Pause') : ru ? 'Старт' : 'Start'} · ${
+    ru ? phase.ru : phase.en
+  }`
+
   const menu = Menu.buildFromTemplate([
     {
-      label: 'Show Mili',
+      label: text.show,
       click: () => {
         mainWindow?.show()
         mainWindow?.focus()
@@ -227,7 +333,16 @@ function rebuildTray(): void {
     },
     { type: 'separator' },
     {
-      label: 'Always on top',
+      label: toggleLabel,
+      click: () => sendTrayAction('pomodoro-toggle')
+    },
+    {
+      label: text.water,
+      click: () => sendTrayAction('water-add')
+    },
+    { type: 'separator' },
+    {
+      label: text.alwaysOnTop,
       type: 'checkbox',
       checked: settings.alwaysOnTop,
       click: () => {
@@ -237,7 +352,7 @@ function rebuildTray(): void {
       }
     },
     {
-      label: 'Launch at startup',
+      label: text.launch,
       type: 'checkbox',
       checked: settings.launchAtLogin,
       click: () => {
@@ -248,7 +363,7 @@ function rebuildTray(): void {
     },
     { type: 'separator' },
     {
-      label: 'Check for updates',
+      label: text.updates,
       click: () => {
         void checkForUpdates()
       }
@@ -259,7 +374,7 @@ function rebuildTray(): void {
     },
     { type: 'separator' },
     {
-      label: 'Quit Mili',
+      label: text.quit,
       click: () => {
         quitting = true
         app.quit()
@@ -295,6 +410,11 @@ function registerIpc(): void {
       if (next.settings.spotifyEnabled) startMediaWatcher()
       else stopMediaWatcher()
     }
+    // Settings → Windows can send the island back to the top-center.
+    if (patch && 'islandPosition' in patch) {
+      islandAnchor = next.settings.islandPosition
+      animateIsland(islandExpanded)
+    }
     broadcastSettings()
     return next
   })
@@ -312,8 +432,51 @@ function registerIpc(): void {
     setPomodoroStats(stats)
   })
 
+  ipcMain.handle('pomodoro:report', (_event, snapshot: PomodoroSnapshot) => {
+    const phase: PomodoroPhase =
+      snapshot?.phase === 'short' || snapshot?.phase === 'long' ? snapshot.phase : 'work'
+    const running = Boolean(snapshot?.running)
+    if (phase === pomodoro.phase && running === pomodoro.running) return
+    pomodoro = { phase, running }
+    rebuildTray()
+  })
+
+  ipcMain.on('island:drag-begin', (_event, x: number, y: number) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return
+    const [winX, winY] = mainWindow.getPosition()
+    dragStart = { cursorX: x, cursorY: y, winX, winY }
+  })
+
+  ipcMain.on('island:drag-move', (_event, x: number, y: number) => {
+    if (!mainWindow || mainWindow.isDestroyed() || !dragStart) return
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return
+    programmaticMove = true
+    if (programmaticMoveTimer) clearTimeout(programmaticMoveTimer)
+    programmaticMoveTimer = setTimeout(() => {
+      programmaticMove = false
+      programmaticMoveTimer = null
+    }, 250)
+    mainWindow.setPosition(
+      Math.round(dragStart.winX + (x - dragStart.cursorX)),
+      Math.round(dragStart.winY + (y - dragStart.cursorY))
+    )
+  })
+
+  ipcMain.on('island:drag-end', () => {
+    dragStart = null
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    const [x, y] = mainWindow.getPosition()
+    islandAnchor = { x, y }
+    setIslandPosition(islandAnchor)
+  })
+
   ipcMain.handle('media:command', async (_event, command: MediaCommand) => {
     await mediaWatcher?.command(command)
+  })
+
+  ipcMain.handle('media:seek', async (_event, positionMs: number) => {
+    await mediaWatcher?.seek(Number(positionMs) || 0)
   })
 
   ipcMain.handle('notify:show', (_event, payload: NotifyPayload) => {
@@ -398,6 +561,8 @@ if (!gotLock) {
   app.whenReady().then(async () => {
     app.setAppUserModelId(APP_ID)
     await loadStore()
+    // Restore the parked position before the window is laid out.
+    islandAnchor = getData().settings.islandPosition
 
     registerIpc()
     createWindow()

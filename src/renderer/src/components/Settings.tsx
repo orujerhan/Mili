@@ -137,6 +137,15 @@ export function SettingsPanel({ settings, onPatch, onClose, t }: SettingsPanelPr
           <Row title={t('settings.launch')} hint={t('settings.launchDesc')}>
             <Toggle checked={settings.launchAtLogin} onChange={(value) => onPatch({ launchAtLogin: value })} />
           </Row>
+          <Row title={t('settings.islandPosition')} hint={t('settings.islandPositionDesc')}>
+            <button
+              type="button"
+              onClick={() => onPatch({ islandPosition: null })}
+              className="soft-btn h-6 rounded-lg px-2 text-[10px]"
+            >
+              {t('settings.resetPosition')}
+            </button>
+          </Row>
           <Row title={t('settings.sounds')} hint={t('settings.soundsDesc')}>
             <Toggle checked={settings.sound} onChange={(value) => onPatch({ sound: value })} />
           </Row>
@@ -194,6 +203,20 @@ export function SettingsPanel({ settings, onPatch, onClose, t }: SettingsPanelPr
               min={2}
               max={8}
               onChange={(longEvery) => onPatch({ pomodoro: { ...pomodoro, longEvery } })}
+            />
+          </Row>
+          <Row title={t('settings.autoStartBreaks')} hint={t('settings.autoStartBreaksDesc')}>
+            <Toggle
+              checked={pomodoro.autoStartBreaks}
+              onChange={(autoStartBreaks) =>
+                onPatch({ pomodoro: { ...pomodoro, autoStartBreaks } })
+              }
+            />
+          </Row>
+          <Row title={t('settings.autoStartWork')} hint={t('settings.autoStartWorkDesc')}>
+            <Toggle
+              checked={pomodoro.autoStartWork}
+              onChange={(autoStartWork) => onPatch({ pomodoro: { ...pomodoro, autoStartWork } })}
             />
           </Row>
         </Section>
