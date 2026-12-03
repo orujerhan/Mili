@@ -33,6 +33,3 @@ desktop.ini
 *.local
 .cache/
 
-# local tooling / chat attachments
-.freebuff/
-.cloud-attachments/
