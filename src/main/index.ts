@@ -57,7 +57,14 @@ let islandAnchor: IslandPosition | null = null
 /** True while we move the window ourselves, so the move handler skips saving. */
 let programmaticMove = false
 let programmaticMoveTimer: NodeJS.Timeout | null = null
-let dragStart: { cursorX: number; cursorY: number; winX: number; winY: number } | null = null
+let dragStart: {
+  cursorX: number
+  cursorY: number
+  winX: number
+  winY: number
+  width: number
+  height: number
+} | null = null
 
 let pomodoro: PomodoroSnapshot = { phase: 'work', running: false }
 
@@ -445,7 +452,8 @@ function registerIpc(): void {
     if (!mainWindow || mainWindow.isDestroyed()) return
     if (!Number.isFinite(x) || !Number.isFinite(y)) return
     const [winX, winY] = mainWindow.getPosition()
-    dragStart = { cursorX: x, cursorY: y, winX, winY }
+    const [width, height] = mainWindow.getSize()
+    dragStart = { cursorX: x, cursorY: y, winX, winY, width, height }
   })
 
   ipcMain.on('island:drag-move', (_event, x: number, y: number) => {
@@ -457,10 +465,15 @@ function registerIpc(): void {
       programmaticMove = false
       programmaticMoveTimer = null
     }, 250)
-    mainWindow.setPosition(
-      Math.round(dragStart.winX + (x - dragStart.cursorX)),
-      Math.round(dragStart.winY + (y - dragStart.cursorY))
-    )
+    // setPosition lets Windows re-round the window on a fractional display scale,
+    // which grows the island by a pixel or two on every move; pinning the size
+    // captured at drag start keeps the pill exactly as big as it was.
+    mainWindow.setBounds({
+      x: Math.round(dragStart.winX + (x - dragStart.cursorX)),
+      y: Math.round(dragStart.winY + (y - dragStart.cursorY)),
+      width: dragStart.width,
+      height: dragStart.height
+    })
   })
 
   ipcMain.on('island:drag-end', () => {

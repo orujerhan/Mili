@@ -118,7 +118,9 @@ export function NowPlaying({ media, spotifyEnabled, showLyrics, onOpenSettings, 
 
   const nudge = (deltaMs: number): void => {
     if (!hasTrack || media.durationMs <= 0) return
-    const ms = Math.min(media.durationMs, Math.max(0, Math.round(position + deltaMs)))
+    // Step from what the bar shows, not from the last polled position, so an
+    // arrow press right after a seek continues from the new spot.
+    const ms = Math.min(media.durationMs, Math.max(0, Math.round(shownPosition + deltaMs)))
     seekPreview(ms)
     void window.mili.seekMedia(ms)
   }
