@@ -351,27 +351,41 @@ export default function App() {
   const today = localDayKey()
 
   // Christmas morning: one bell melody and a shake of the globe, once a year,
-  // the first time Mili comes up on December 25.
+  // the first time Mili comes up on December 25. The year is marked only when
+  // the melody actually plays, and the pending timers live in a ref so a later
+  // settings load (which re-runs this effect) cannot swallow them.
   const christmasYear = isChristmas(now) ? now.getFullYear() : 0
+  const christmasQueued = useRef(false)
+  const christmasTimers = useRef<number[]>([])
+  useEffect(
+    () => () => christmasTimers.current.forEach((timer) => window.clearTimeout(timer)),
+    []
+  )
   useEffect(() => {
-    if (!winterOn || !christmasYear) return
+    if (!winterOn || !christmasYear || christmasQueued.current) return
     const key = `mili:christmas-${christmasYear}`
     try {
       if (window.localStorage.getItem(key) === '1') return
-      window.localStorage.setItem(key, '1')
     } catch {
       return
     }
-    const timers: number[] = [
+    christmasQueued.current = true
+    christmasTimers.current.push(
       window.setTimeout(() => {
+        try {
+          window.localStorage.setItem(key, '1')
+        } catch {
+          // A locked store only costs a repeat next launch.
+        }
         setBurst((count) => count + 1)
         showToast(t('advent.christmas'))
         if (settings.sound) {
-          for (const delay of [0, 420, 840]) timers.push(window.setTimeout(playBell, delay))
+          for (const delay of [0, 420, 840]) {
+            christmasTimers.current.push(window.setTimeout(playBell, delay))
+          }
         }
       }, 1200)
-    ]
-    return () => timers.forEach((id) => window.clearTimeout(id))
+    )
   }, [winterOn, christmasYear, settings.sound, showToast, t])
 
   const pomodoro = usePomodoro({
