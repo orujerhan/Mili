@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { MascotMood } from '@shared/types'
 import type { TFunction } from '../lib/i18n'
 import { Mascot } from './Mascot'
+import { Sticker } from './WinterArt'
 import { BellIcon, ChevronDownIcon, PauseIcon, PlayIcon } from './icons'
 
 /** How long the pointer has to actually rest on the pill before it opens. */
@@ -15,6 +16,8 @@ interface IslandPillProps {
   artwork: string
   noticeTitle: string
   onExpand: () => void
+  /** winter pack: the pill wears a little tree instead of Mili's face */
+  winter?: boolean
   t: TFunction
 }
 
@@ -31,6 +34,7 @@ export function IslandPill({
   artwork,
   noticeTitle,
   onExpand,
+  winter,
   t
 }: IslandPillProps) {
   const hoverTimer = useRef<number | null>(null)
@@ -70,6 +74,10 @@ export function IslandPill({
             draggable={false}
             className="h-9 w-9 shrink-0 rounded-lg object-cover"
           />
+        ) : winter ? (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center">
+            <Sticker id="tree" size={28} />
+          </span>
         ) : (
           <Mascot mood={mood} size={30} />
         )}

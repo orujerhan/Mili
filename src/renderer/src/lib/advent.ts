@@ -10,13 +10,13 @@ export type DoorKind = 'wish' | 'sticker' | 'gift'
 export type GiftId = 'snow' | 'cozy' | 'snowman' | 'garland'
 export type StickerId =
   | 'snowflake'
-  | 'mug'
+  | 'candy'
   | 'tree'
-  | 'mittens'
+  | 'stocking'
   | 'star'
-  | 'gingerbread'
-  | 'sled'
-  | 'scarf'
+  | 'holly'
+  | 'bauble'
+  | 'bell'
 
 export interface AdventDoor {
   day: number
@@ -31,13 +31,13 @@ export interface AdventDoor {
 
 export const STICKERS: Array<{ id: StickerId; key: TranslationKey }> = [
   { id: 'snowflake', key: 'advent.sticker.snowflake' },
-  { id: 'mug', key: 'advent.sticker.mug' },
+  { id: 'candy', key: 'advent.sticker.candy' },
   { id: 'tree', key: 'advent.sticker.tree' },
-  { id: 'mittens', key: 'advent.sticker.mittens' },
+  { id: 'stocking', key: 'advent.sticker.stocking' },
   { id: 'star', key: 'advent.sticker.star' },
-  { id: 'gingerbread', key: 'advent.sticker.gingerbread' },
-  { id: 'sled', key: 'advent.sticker.sled' },
-  { id: 'scarf', key: 'advent.sticker.scarf' }
+  { id: 'holly', key: 'advent.sticker.holly' },
+  { id: 'bauble', key: 'advent.sticker.bauble' },
+  { id: 'bell', key: 'advent.sticker.bell' }
 ]
 
 export const ADVENT_DOORS: AdventDoor[] = [
@@ -45,7 +45,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
   { day: 2, kind: 'sticker', textKey: 'advent.sticker.snowflake', sticker: 'snowflake' },
   { day: 3, kind: 'wish', textKey: 'advent.wish.2' },
   { day: 4, kind: 'wish', textKey: 'advent.wish.3' },
-  { day: 5, kind: 'sticker', textKey: 'advent.sticker.mug', sticker: 'mug' },
+  { day: 5, kind: 'sticker', textKey: 'advent.sticker.candy', sticker: 'candy' },
   {
     day: 6,
     kind: 'gift',
@@ -57,7 +57,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
   { day: 8, kind: 'sticker', textKey: 'advent.sticker.tree', sticker: 'tree' },
   { day: 9, kind: 'wish', textKey: 'advent.wish.5' },
   { day: 10, kind: 'wish', textKey: 'advent.wish.6' },
-  { day: 11, kind: 'sticker', textKey: 'advent.sticker.mittens', sticker: 'mittens' },
+  { day: 11, kind: 'sticker', textKey: 'advent.sticker.stocking', sticker: 'stocking' },
   {
     day: 12,
     kind: 'gift',
@@ -69,7 +69,7 @@ export const ADVENT_DOORS: AdventDoor[] = [
   { day: 14, kind: 'sticker', textKey: 'advent.sticker.star', sticker: 'star' },
   { day: 15, kind: 'wish', textKey: 'advent.wish.8' },
   { day: 16, kind: 'wish', textKey: 'advent.wish.9' },
-  { day: 17, kind: 'sticker', textKey: 'advent.sticker.gingerbread', sticker: 'gingerbread' },
+  { day: 17, kind: 'sticker', textKey: 'advent.sticker.holly', sticker: 'holly' },
   {
     day: 18,
     kind: 'gift',
@@ -78,9 +78,9 @@ export const ADVENT_DOORS: AdventDoor[] = [
     gift: 'snowman'
   },
   { day: 19, kind: 'wish', textKey: 'advent.wish.10' },
-  { day: 20, kind: 'sticker', textKey: 'advent.sticker.sled', sticker: 'sled' },
+  { day: 20, kind: 'sticker', textKey: 'advent.sticker.bauble', sticker: 'bauble' },
   { day: 21, kind: 'wish', textKey: 'advent.wish.11' },
-  { day: 22, kind: 'sticker', textKey: 'advent.sticker.scarf', sticker: 'scarf' },
+  { day: 22, kind: 'sticker', textKey: 'advent.sticker.bell', sticker: 'bell' },
   { day: 23, kind: 'wish', textKey: 'advent.wish.12' },
   {
     day: 24,

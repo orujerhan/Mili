@@ -32,6 +32,7 @@ import {
   ADVENT_DAYS,
   ADVENT_DOORS,
   daysUntilChristmas,
+  isChristmas,
   isWinterActive,
   lastOpenableDoor
 } from './lib/advent'
@@ -349,6 +350,30 @@ export default function App() {
 
   const today = localDayKey()
 
+  // Christmas morning: one bell melody and a shake of the globe, once a year,
+  // the first time Mili comes up on December 25.
+  const christmasYear = isChristmas(now) ? now.getFullYear() : 0
+  useEffect(() => {
+    if (!winterOn || !christmasYear) return
+    const key = `mili:christmas-${christmasYear}`
+    try {
+      if (window.localStorage.getItem(key) === '1') return
+      window.localStorage.setItem(key, '1')
+    } catch {
+      return
+    }
+    const timers: number[] = [
+      window.setTimeout(() => {
+        setBurst((count) => count + 1)
+        showToast(t('advent.christmas'))
+        if (settings.sound) {
+          for (const delay of [0, 420, 840]) timers.push(window.setTimeout(playBell, delay))
+        }
+      }, 1200)
+    ]
+    return () => timers.forEach((id) => window.clearTimeout(id))
+  }, [winterOn, christmasYear, settings.sound, showToast, t])
+
   const pomodoro = usePomodoro({
     settings,
     sessionsToday: data?.pomodoroStats.completed ?? 0,
@@ -480,6 +505,7 @@ export default function App() {
       artwork={media.artwork}
       noticeTitle={notice?.title ?? ''}
       onExpand={expandIsland}
+      winter={winterOn}
       t={t}
     />
   )
@@ -540,10 +566,12 @@ export default function App() {
           style={
             winterOn
               ? {
-                  backgroundImage: `url(${winterBackground})`,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center bottom',
-                  backgroundRepeat: 'no-repeat'
+                  // The drawn scene is a night sky: a pale scrim keeps the header
+                  // and the clock readable, then clears out where the art starts.
+                  backgroundImage: `linear-gradient(180deg, #f2f8fc 0%, #f2f8fc 26%, rgba(242,248,252,0.88) 34%, rgba(242,248,252,0.5) 42%, rgba(242,248,252,0) 54%), url(${winterBackground})`,
+                  backgroundSize: '100% 100%, cover',
+                  backgroundPosition: 'center top, center bottom',
+                  backgroundRepeat: 'no-repeat, no-repeat'
                 }
               : undefined
           }

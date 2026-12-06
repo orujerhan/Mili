@@ -3,6 +3,7 @@ import type { AdventState, Settings } from '@shared/types'
 import {
   ADVENT_DOORS,
   STICKERS,
+  WINTER_WRAP_DAY,
   calendarRunning,
   daysUntilAdvent,
   isChristmas,
@@ -13,7 +14,7 @@ import {
 import type { TFunction } from '../lib/i18n'
 import { cn } from '../lib/utils'
 import { Segmented, Toggle } from './ui'
-import { Sticker } from './WinterArt'
+import { GiftBox, Sticker, winterBunniesUrl, winterCardUrl } from './WinterArt'
 import { SnowflakeIcon } from './icons'
 
 interface AdventProps {
@@ -61,6 +62,8 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
     garland: opened.includes(24)
   }
   const finale = isChristmas(today) || today.getMonth() === 0
+  /** January 1–7: the pack is packing up, so the card becomes a thank-you. */
+  const wrapping = today.getMonth() === 0 && today.getDate() <= WINTER_WRAP_DAY
 
   return (
     <div className="animate-rise space-y-2">
@@ -96,7 +99,9 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
                     className={cn(
                       'relative flex h-[38px] items-center justify-center rounded-xl border-2 transition duration-150 active:translate-y-[1px]',
                       isOpened
-                        ? 'border-transparent bg-accent-cyan text-white shadow-[0_2px_0_rgba(20,22,29,0.16)]'
+                        ? door.sticker
+                          ? 'border-accent-cyan/35 bg-white shadow-[0_2px_0_rgba(20,22,29,0.04)]'
+                          : 'border-transparent bg-accent-cyan text-white shadow-[0_2px_0_rgba(20,22,29,0.16)]'
                         : isToday
                           ? 'border-accent-cyan bg-white text-accent-cyan shadow-[0_0_0_3px_rgb(var(--accent-1)/0.14)]'
                           : locked
@@ -105,7 +110,7 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
                     )}
                   >
                     {isOpened && door.sticker ? (
-                      <span className="absolute left-1 top-0.5 text-[6.5px] font-bold opacity-60">
+                      <span className="absolute left-1 top-0.5 text-[6.5px] font-bold text-accent-cyan/70">
                         {door.day}
                       </span>
                     ) : null}
@@ -115,7 +120,9 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
                       <span className="num text-[11px] font-extrabold">{door.day}</span>
                     )}
                     {door.gift && !isOpened ? (
-                      <span className="absolute right-1 top-1 h-1 w-1 rounded-full bg-accent-amber/70" />
+                      <span className="absolute right-0.5 top-0.5 opacity-90">
+                        <GiftBox id={door.gift} size={12} />
+                      </span>
                     ) : null}
                   </button>
                 )
@@ -145,7 +152,10 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
 
           {gifts.snow && (
             <div className="mt-2 flex items-center justify-between gap-2 border-t border-ink-900/[0.06] pt-2">
-              <span className="text-[10px] text-ink-900/60">{t('advent.snowDensity')}</span>
+              <span className="flex items-center gap-1.5 text-[10px] text-ink-900/60">
+                <GiftBox id="snow" size={16} />
+                {t('advent.snowDensity')}
+              </span>
               <Segmented<'light' | 'heavy'>
                 value={settings.snowDensity}
                 onChange={(snowDensity) => onPatch({ snowDensity })}
@@ -159,7 +169,10 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
 
           {gifts.cozy && (
             <div className="mt-2 flex items-center justify-between gap-2 border-t border-ink-900/[0.06] pt-2">
-              <span className="text-[10px] text-ink-900/60">{t('advent.gift.cozyTitle')}</span>
+              <span className="flex items-center gap-1.5 text-[10px] text-ink-900/60">
+                <GiftBox id="cozy" size={16} />
+                {t('advent.gift.cozyTitle')}
+              </span>
               <span className="num rounded-lg border-2 border-accent-cyan/30 bg-accent-cyan/[0.08] px-2 py-0.5 text-[9.5px] font-bold text-accent-cyan">
                 10 / 5
               </span>
@@ -168,7 +181,10 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
 
           {gifts.snowman && (
             <div className="mt-2 flex items-center justify-between gap-2 border-t border-ink-900/[0.06] pt-2">
-              <span className="text-[10px] text-ink-900/60">{t('advent.gift.snowmanTitle')}</span>
+              <span className="flex items-center gap-1.5 text-[10px] text-ink-900/60">
+                <GiftBox id="snowman" size={16} />
+                {t('advent.gift.snowmanTitle')}
+              </span>
               <Toggle
                 checked={settings.winterSnowman}
                 onChange={(winterSnowman) => onPatch({ winterSnowman })}
@@ -178,7 +194,10 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
 
           {gifts.garland && (
             <div className="mt-2 flex items-center justify-between gap-2 border-t border-ink-900/[0.06] pt-2">
-              <span className="text-[10px] text-ink-900/60">{t('advent.gift.garlandTitle')}</span>
+              <span className="flex items-center gap-1.5 text-[10px] text-ink-900/60">
+                <GiftBox id="garland" size={16} />
+                {t('advent.gift.garlandTitle')}
+              </span>
               <Toggle
                 checked={settings.winterGarland}
                 onChange={(winterGarland) => onPatch({ winterGarland })}
@@ -207,7 +226,7 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
                       : 'border-dashed border-ink-900/10 text-ink-900/15'
                   )}
                 >
-                  <Sticker id={sticker.id} size={15} />
+                  <Sticker id={sticker.id} size={15} muted={!has} />
                 </div>
               )
             })}
@@ -216,11 +235,44 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
       )}
 
       {finale && (
-        <div className="glass border-accent-cyan/25 bg-accent-cyan/[0.06] px-3.5 py-3">
-          <p className="text-[11px] font-extrabold text-ink-900">{t('advent.finale')}</p>
-          <p className="mt-1 text-[10px] leading-relaxed text-ink-900/55">
-            {t('advent.finaleBody', { sessions: sessionsSinceDecember, doors: opened.length })}
-          </p>
+        <div className="glass border-accent-cyan/25 bg-white px-3.5 py-3">
+          {wrapping ? (
+            <>
+              {winterBunniesUrl && (
+                <img
+                  src={winterBunniesUrl}
+                  alt=""
+                  draggable={false}
+                  className="mx-auto mb-2 block w-[58%] max-w-[200px] select-none"
+                />
+              )}
+              <p className="text-[11px] font-extrabold text-ink-900">{t('advent.thanks')}</p>
+              <p className="mt-1 text-[10px] leading-relaxed text-ink-900/55">
+                {t('advent.thanksBody', {
+                  sessions: sessionsSinceDecember,
+                  doors: opened.length
+                })}
+              </p>
+            </>
+          ) : (
+            <>
+              {winterCardUrl && today.getMonth() === 11 && (
+                <img
+                  src={winterCardUrl}
+                  alt=""
+                  draggable={false}
+                  className="mx-auto mb-2 block w-[62%] max-w-[215px] select-none rounded-xl border-2 border-white shadow-[0_2px_0_rgba(20,22,29,0.06)]"
+                />
+              )}
+              <p className="text-[11px] font-extrabold text-ink-900">{t('advent.finale')}</p>
+              <p className="mt-1 text-[10px] leading-relaxed text-ink-900/55">
+                {t('advent.finaleBody', {
+                  sessions: sessionsSinceDecember,
+                  doors: opened.length
+                })}
+              </p>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -245,12 +297,15 @@ function DoorCard({ door, t }: { door: AdventDoor; t: TFunction }) {
       ) : (
         <div className="mt-1">
           {door.titleKey ? (
-            <p className="text-[11.5px] font-bold text-ink-900">{t(door.titleKey)}</p>
+            <p className="mt-1 flex items-center gap-1.5 text-[11.5px] font-bold text-ink-900">
+              {door.gift ? <GiftBox id={door.gift} size={18} /> : null}
+              {t(door.titleKey)}
+            </p>
           ) : null}
           <p
             className={cn(
               'text-[10.5px] leading-relaxed text-ink-900/60',
-              door.titleKey ? 'mt-1' : 'mt-0.5'
+              door.titleKey ? 'mt-0.5' : 'mt-1'
             )}
           >
             {t(door.textKey)}

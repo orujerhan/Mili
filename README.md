@@ -127,9 +127,9 @@ npm run dev
 
 ```bash
 npm run dist
-# → dist/Mili-Setup-1.3.0.exe
-# → dist/Mili-1.3.0-portable.exe
-# → dist/latest.yml, dist/Mili-Setup-1.3.0.exe.blockmap (read by electron-updater)
+# → dist/Mili-Setup-1.3.1.exe
+# → dist/Mili-1.3.1-portable.exe
+# → dist/latest.yml, dist/Mili-Setup-1.3.1.exe.blockmap (read by electron-updater)
 ```
 
 The installer is a standalone NSIS `.exe` (per-user install, optional custom directory,
@@ -144,8 +144,8 @@ self-contained `.exe` for people who do not want to install anything.
 installer to a GitHub Release whenever a version tag is pushed:
 
 ```bash
-git tag v1.3.0
-git push origin v1.3.0
+git tag v1.3.1
+git push origin v1.3.1
 ```
 
 The release page is written by the workflow from `.github/release-notes/<version>.md`: the first
@@ -161,7 +161,7 @@ The workflow also runs on manual dispatch (installer uploaded as a build artifac
 Link the download page straight at:
 
 ```
-https://github.com/orujerhan/Mili/releases/latest/download/Mili-Setup-1.3.0.exe
+https://github.com/orujerhan/Mili/releases/latest/download/Mili-Setup-1.3.1.exe
 ```
 
 Keep `version` in `package.json` in sync with the tag.
@@ -176,9 +176,12 @@ is required for the rest of the app to work.
 
 | Asset | Slot |
 | --- | --- |
-| `assets/winter_background.png` | Flat backdrop behind the panel (transparent PNG, ~800×1300). Missing → the built-in `winter-scene.svg` is used. |
-| `assets/winter_snowman.png` | Optional illustrated snowman for door 18. Missing → the built-in SVG snowman. |
-| `assets/winter_sticker_<name>.png` | Optional stickers for the 24 doors: `snowflake`, `mug`, `tree`, `mittens`, `star`, `gingerbread`, `sled`, `scarf`. Missing → built-in SVG versions. |
+| `assets/winter_background.png` | Backdrop behind the panel (800×1300, the scene sits on the bottom edge). Missing → the built-in `winter-scene.svg` is used. |
+| `assets/winter_snowman.png` | Illustrated snowman for door 18. Missing → the built-in SVG snowman. |
+| `assets/winter_sticker_<name>.png` | Stickers for the 24 doors: `snowflake`, `candy`, `tree`, `stocking`, `star`, `holly`, `bauble`, `bell`. Missing → built-in SVG versions. The snowflake is also the falling-snow texture. |
+| `assets/winter_gift_<id>.png` | Present boxes for doors 6, 12, 18 and 24: `snow`, `cozy`, `snowman`, `garland`. Missing → flat SVG boxes. |
+| `assets/winter_card.png` | Painted card shown above the December 25 finale (`522×698`). |
+| `assets/winter_bunnies.png` | 4×4 bunny sheet for the January thank-you card. |
 
 Advent doors, the countdown and the winter tab live in `src/renderer/src/lib/advent.ts` — dates,
 wishes and gifts are data, so copy can be changed without touching the layout.
