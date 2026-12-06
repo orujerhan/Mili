@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   DEFAULT_SETTINGS,
   localDayKey,
+  type AdventState,
   type MascotMood,
   type Priority,
   type Task
 } from '@shared/types'
+import { Advent } from './components/Advent'
 import { Care } from './components/Care'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
@@ -17,15 +19,25 @@ import { Onboarding } from './components/Onboarding'
 import { NowPlaying } from './components/NowPlaying'
 import { Pomodoro } from './components/Pomodoro'
 import { SettingsPanel } from './components/Settings'
+import { Snow } from './components/Snow'
 import { Tabs, type TabId } from './components/Tabs'
 import { Tasks } from './components/Tasks'
+import { Garland } from './components/WinterArt'
 import { useAppData } from './hooks/useAppData'
 import { useMedia } from './hooks/useMedia'
 import { usePomodoro } from './hooks/usePomodoro'
 import { useIdle, useReminders } from './hooks/useReminders'
 import { useStats } from './hooks/useStats'
+import {
+  ADVENT_DAYS,
+  ADVENT_DOORS,
+  daysUntilChristmas,
+  isWinterActive,
+  lastOpenableDoor
+} from './lib/advent'
 import { useI18n } from './lib/i18n'
-import { playChime, playConfirm, playPop, playTick } from './lib/sound'
+import { winterBackground } from './lib/winter'
+import { playBell, playChime, playConfirm, playPop, playTick } from './lib/sound'
 import { cn, formatClock, hexToChannels, makeId, shadeHex } from './lib/utils'
 
 /** Must stay in sync with the .island-morph transitions in index.css. */
@@ -41,7 +53,8 @@ const NEXT_PRIORITY: Record<Priority, Priority> = {
 }
 
 export default function App() {
-  const { data, patchSettings, setTasks, setNote, setWater, setPomodoroStats } = useAppData()
+  const { data, patchSettings, setTasks, setNote, setWater, setAdvent, setPomodoroStats } =
+    useAppData()
   const settings = data?.settings ?? DEFAULT_SETTINGS
   const { t, locale } = useI18n(settings.language)
   const onboarding = Boolean(data) && !settings.hasOnboarded
@@ -54,10 +67,21 @@ export default function App() {
   const [expanded, setExpanded] = useState(false)
   const [phase, setPhase] = useState<IslandPhase>('idle')
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null)
+  const [revealed, setRevealed] = useState<number | null>(null)
+  const [burst, setBurst] = useState(0)
 
   const media = useMedia()
   const stats = useStats()
   const idle = useIdle(12)
+
+  const winterOn = isWinterActive(settings.winterMode, now)
+  const adventYear = now.getFullYear()
+  const advent: AdventState =
+    data?.advent && data.advent.year === adventYear
+      ? data.advent
+      : { year: adventYear, opened: [] }
+  const cozyUnlocked = winterOn && advent.opened.includes(12)
+  const chime = cozyUnlocked ? playBell : playChime
 
   const toastTimer = useRef<number | null>(null)
   const celebrateTimer = useRef<number | null>(null)
@@ -272,6 +296,36 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 2000)
   }, [])
 
+  // Past doors stay openable, so a late start loses nothing.
+  const openDoor = useCallback(
+    (day: number) => {
+      if (day < 1 || day > ADVENT_DAYS) return
+      if (day > lastOpenableDoor(now)) return
+      if (advent.opened.includes(day)) {
+        setRevealed(day)
+        return
+      }
+      const next: AdventState = {
+        year: advent.year,
+        opened: [...advent.opened, day].sort((a, b) => a - b)
+      }
+      setAdvent(next)
+      setRevealed(day)
+      if (settings.sound) playBell()
+      const door = ADVENT_DOORS.find((entry) => entry.day === day)
+      if (door?.gift) showToast(t(door.titleKey ?? door.textKey))
+    },
+    [advent, now, setAdvent, settings.sound, showToast, t]
+  )
+
+  const shakeGlobe = useCallback(() => setBurst((count) => count + 1), [])
+
+  // The winter pack can be switched off while its tab is open.
+  useEffect(() => {
+    if (!winterOn && tab === 'advent') setTab('home')
+    if (!winterOn) setRevealed(null)
+  }, [winterOn, tab])
+
   const celebrate = useCallback(() => {
     setCelebrating(true)
     if (celebrateTimer.current) window.clearTimeout(celebrateTimer.current)
@@ -300,12 +354,12 @@ export default function App() {
     sessionsToday: data?.pomodoroStats.completed ?? 0,
     onWorkComplete: (completed) => {
       setPomodoroStats({ date: today, completed })
-      if (settings.sound) playChime()
+      if (settings.sound) chime()
       celebrate()
       notify(t('notif.workTitle'), t('notif.workBody'))
     },
     onBreakComplete: () => {
-      if (settings.sound) playChime()
+      if (settings.sound) chime()
       celebrate()
       notify(t('notif.breakTitle'), t('notif.breakBody'))
     },
@@ -478,7 +532,24 @@ export default function App() {
         onMouseEnter={cancelCollapse}
         onMouseLeave={scheduleCollapse}
       >
-        <div className="relative flex h-full flex-col overflow-hidden rounded-[26px] bg-[#f7f8fa] shadow-island">
+        <div
+          className={cn(
+            'relative flex h-full flex-col overflow-hidden rounded-[26px] shadow-island',
+            winterOn ? 'bg-[#f2f8fc]' : 'bg-[#f7f8fa]'
+          )}
+          style={
+            winterOn
+              ? {
+                  backgroundImage: `url(${winterBackground})`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center bottom',
+                  backgroundRepeat: 'no-repeat'
+                }
+              : undefined
+          }
+        >
+          {winterOn && <Snow density={settings.snowDensity} burst={burst} />}
+
           <Header
             mood={mood}
             alwaysOnTop={settings.alwaysOnTop}
@@ -489,17 +560,23 @@ export default function App() {
             t={t}
           />
 
+          {winterOn && settings.winterGarland && advent.opened.includes(24) && <Garland />}
+
           <Hero
             mood={mood}
             now={now}
             clock24h={settings.clock24h}
             locale={locale}
             name={settings.profileName}
+            countdownDays={daysUntilChristmas(now)}
+            onOpenAdvent={() => setTab('advent')}
+            snowman={winterOn && settings.winterSnowman && advent.opened.includes(18)}
+            onShake={winterOn && advent.opened.includes(6) ? shakeGlobe : undefined}
             t={t}
           />
 
           <div className="px-3">
-            <Tabs active={tab} onChange={setTab} t={t} />
+            <Tabs active={tab} onChange={setTab} winter={winterOn} t={t} />
           </div>
 
           <main className="scroll-thin mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-2">
@@ -515,11 +592,24 @@ export default function App() {
                 />
               </div>
             )}
+            {tab === 'advent' && (
+              <Advent
+                advent={advent}
+                settings={settings}
+                history={data.pomodoroHistory}
+                today={now}
+                revealed={revealed}
+                onOpen={openDoor}
+                onPatch={(patch) => void patchSettings(patch)}
+                t={t}
+              />
+            )}
             {tab === 'focus' && (
               <Pomodoro
                 controller={pomodoro}
                 settings={settings}
                 history={data.pomodoroHistory}
+                cozy={cozyUnlocked}
                 onPatch={(patch) => void patchSettings(patch)}
                 t={t}
               />

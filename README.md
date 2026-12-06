@@ -48,6 +48,15 @@ Windows 10 or 11, x64. The binaries are not code-signed, so SmartScreen may show
   - `sleepy` — drifting `Zzz` late at night or after being idle.
   - `happy` — confetti when a task or a pomodoro cycle completes.
 
+**Winter pack** — from December 1 to January 7 the island turns into a snow globe: a slow
+snowfall drifts over a flat winter backdrop of stars and snow drifts, a countdown to Christmas sits
+under the clock and a seasonal **Advent** tab appears with 24 doors. Past doors stay openable, so a
+late start misses nothing, and outside December the tab rests with a note instead of an empty grid.
+Behind them: 12 small wishes, 8 collectible stickers and 4 real gifts — denser snow with a
+click-to-shake globe, a 10/5 cosy preset, a snowman companion next to Mili and a garland under the
+header. December 25 closes with a small year card. **Settings → Colours → Winter mode** turns the
+everything off — or keeps it on all year.
+
 **First-run welcome** — Mili introduces herself once, asks for your name, accent colour, pomodoro
 lengths and water goal, then greets you by name ever after.
 
@@ -118,9 +127,9 @@ npm run dev
 
 ```bash
 npm run dist
-# → dist/Mili-Setup-1.2.1.exe
-# → dist/Mili-1.2.1-portable.exe
-# → dist/latest.yml, dist/Mili-Setup-1.2.1.exe.blockmap (read by electron-updater)
+# → dist/Mili-Setup-1.3.0.exe
+# → dist/Mili-1.3.0-portable.exe
+# → dist/latest.yml, dist/Mili-Setup-1.3.0.exe.blockmap (read by electron-updater)
 ```
 
 The installer is a standalone NSIS `.exe` (per-user install, optional custom directory,
@@ -135,8 +144,8 @@ self-contained `.exe` for people who do not want to install anything.
 installer to a GitHub Release whenever a version tag is pushed:
 
 ```bash
-git tag v1.2.1
-git push origin v1.2.1
+git tag v1.3.0
+git push origin v1.3.0
 ```
 
 The release page is written by the workflow from `.github/release-notes/<version>.md`: the first
@@ -152,12 +161,27 @@ The workflow also runs on manual dispatch (installer uploaded as a build artifac
 Link the download page straight at:
 
 ```
-https://github.com/orujerhan/Mili/releases/latest/download/Mili-Setup-1.2.1.exe
+https://github.com/orujerhan/Mili/releases/latest/download/Mili-Setup-1.3.0.exe
 ```
 
 Keep `version` in `package.json` in sync with the tag.
 
 ---
+
+## Winter pack
+
+The seasonal pieces are driven by **Settings → Colours → Winter mode** (`auto` = Dec 1 – Jan 7,
+`always`, `off`) and disappear on their own when the season ends. Nothing outside the winter window
+is required for the rest of the app to work.
+
+| Asset | Slot |
+| --- | --- |
+| `assets/winter_background.png` | Flat backdrop behind the panel (transparent PNG, ~800×1300). Missing → the built-in `winter-scene.svg` is used. |
+| `assets/winter_snowman.png` | Optional illustrated snowman for door 18. Missing → the built-in SVG snowman. |
+| `assets/winter_sticker_<name>.png` | Optional stickers for the 24 doors: `snowflake`, `mug`, `tree`, `mittens`, `star`, `gingerbread`, `sled`, `scarf`. Missing → built-in SVG versions. |
+
+Advent doors, the countdown and the winter tab live in `src/renderer/src/lib/advent.ts` — dates,
+wishes and gifts are data, so copy can be changed without touching the layout.
 
 ## Customising the mascot
 

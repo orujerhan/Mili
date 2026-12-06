@@ -135,3 +135,81 @@ textarea {
 .island-appear {
   animation: islandAppear 170ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/*
+ * Winter pack.
+ *
+ * Flakes are plain pale-blue dots: over the white cards a pure white flake
+ * would disappear. They ride above the content but never catch the pointer.
+ */
+.snow-flake {
+  position: absolute;
+  top: -14px;
+  border-radius: 999px;
+  background: #a9d0e4;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+  animation-name: snowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes snowFall {
+  0% {
+    transform: translate3d(0, -14px, 0);
+  }
+  50% {
+    transform: translate3d(calc(var(--drift, 10px) * -1), 340px, 0);
+  }
+  100% {
+    transform: translate3d(var(--drift, 10px), 720px, 0);
+  }
+}
+
+.snow-burst {
+  position: absolute;
+  left: 62px;
+  top: 132px;
+}
+
+.snow-burst-flake {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #a9d0e4;
+  animation: snowBurst 1.5s cubic-bezier(0.16, 0.72, 0.3, 1) forwards;
+}
+
+@keyframes snowBurst {
+  0% {
+    opacity: 0.95;
+    transform: translate3d(0, 0, 0) scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--bx, 40px), var(--by, -40px), 0) scale(1);
+  }
+}
+
+.garland-dot {
+  animation: garlandGlow 2.6s ease-in-out infinite;
+}
+
+@keyframes garlandGlow {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-flake,
+  .snow-burst-flake,
+  .garland-dot {
+    animation: none;
+  }
+}

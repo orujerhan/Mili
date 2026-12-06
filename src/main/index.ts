@@ -12,6 +12,7 @@ import {
 } from 'electron'
 import { join } from 'node:path'
 import type {
+  AdventState,
   IslandPosition,
   MediaCommand,
   MediaState,
@@ -34,6 +35,7 @@ import {
   setNote,
   setPomodoroStats,
   setTasks,
+  setAdvent,
   setWater
 } from './store'
 
@@ -435,6 +437,10 @@ function registerIpc(): void {
   ipcMain.handle('app:set-water', (_event, water) => {
     setWater(water)
   })
+  ipcMain.handle('app:set-advent', (_event, advent: AdventState) => {
+    setAdvent(advent)
+  })
+
   ipcMain.handle('app:set-pomodoro-stats', (_event, stats) => {
     setPomodoroStats(stats)
   })

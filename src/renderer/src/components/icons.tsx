@@ -193,6 +193,13 @@ export const SkipIcon = (props: IconProps) => (
   </Svg>
 )
 
+export const SnowflakeIcon = (props: IconProps) => (
+  <Svg {...props}>
+    <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" />
+    <path d="M12 3l-2.2 2.2M12 3l2.2 2.2M12 21l-2.2-2.2M12 21l2.2-2.2" />
+  </Svg>
+)
+
 export const ExternalIcon = (props: IconProps) => (
   <Svg {...props}>
     <path d="M14 4h6v6M20 4l-8.5 8.5" />

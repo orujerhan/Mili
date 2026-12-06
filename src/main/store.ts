@@ -5,6 +5,7 @@ import {
   createDefaultData,
   DEFAULT_SETTINGS,
   localDayKey,
+  type AdventState,
   type AppData,
   type IslandPosition,
   type PomodoroSettings,
@@ -70,8 +71,34 @@ function coerceSettings(input: Partial<Settings> | undefined): Settings {
     pomodoro: coercePomodoro(raw.pomodoro),
     reminders: { ...DEFAULT_SETTINGS.reminders, ...(raw.reminders ?? {}) },
     waterGoal: clampNumber(raw.waterGoal ?? DEFAULT_SETTINGS.waterGoal, 1, 20),
-    islandPosition: coercePosition(raw.islandPosition)
+    islandPosition: coercePosition(raw.islandPosition),
+    winterMode:
+      raw.winterMode === 'always' || raw.winterMode === 'off'
+        ? raw.winterMode
+        : DEFAULT_SETTINGS.winterMode,
+    snowDensity: raw.snowDensity === 'heavy' ? 'heavy' : DEFAULT_SETTINGS.snowDensity,
+    winterGarland: raw.winterGarland !== false,
+    winterSnowman: raw.winterSnowman !== false
   }
+}
+
+/** Doors belong to one calendar year; a stale year starts empty. */
+function coerceAdvent(value: unknown): AdventState {
+  const year = new Date().getFullYear()
+  if (!value || typeof value !== 'object') return { year, opened: [] }
+  const raw = value as { year?: unknown; opened?: unknown }
+  const stored = typeof raw.year === 'number' && Number.isFinite(raw.year) ? Math.trunc(raw.year) : year
+  if (stored !== year) return { year, opened: [] }
+  const opened = Array.isArray(raw.opened)
+    ? Array.from(
+        new Set(
+          raw.opened.filter(
+            (day): day is number => typeof day === 'number' && Number.isInteger(day) && day >= 1 && day <= 24
+          )
+        )
+      ).sort((a, b) => a - b)
+    : []
+  return { year, opened }
 }
 
 function clampNumber(value: number, min: number, max: number): number {
@@ -128,7 +155,8 @@ function migrate(input: unknown): AppData {
       count: clampNumber(raw.water?.count ?? 0, 0, 99)
     },
     pomodoroStats,
-    pomodoroHistory
+    pomodoroHistory,
+    advent: coerceAdvent(raw.advent)
   }
 }
 
@@ -140,6 +168,10 @@ function rolloverDay(): void {
   }
   if (data.pomodoroStats.date !== today) {
     data.pomodoroStats = { date: today, completed: 0 }
+  }
+  const year = new Date().getFullYear()
+  if (data.advent.year !== year) {
+    data.advent = { year, opened: [] }
   }
 }
 
@@ -229,6 +261,11 @@ export function setWater(water: WaterState): void {
     date: typeof water.date === 'string' ? water.date : localDayKey(),
     count: clampNumber(water.count, 0, 99)
   }
+  scheduleSave()
+}
+
+export function setAdvent(advent: AdventState): void {
+  data.advent = coerceAdvent(advent)
   scheduleSave()
 }
 

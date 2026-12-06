@@ -2,9 +2,9 @@ import type { ComponentType, SVGProps } from 'react'
 import type { TFunction } from '../lib/i18n'
 import type { TranslationKey } from '../lib/i18n'
 import { cn } from '../lib/utils'
-import { CareIcon, HomeIcon, NoteIcon, TasksIcon, TimerIcon } from './icons'
+import { CareIcon, HomeIcon, NoteIcon, SnowflakeIcon, TasksIcon, TimerIcon } from './icons'
 
-export type TabId = 'home' | 'focus' | 'tasks' | 'notes' | 'care'
+export type TabId = 'home' | 'advent' | 'focus' | 'tasks' | 'notes' | 'care'
 
 interface TabDefinition {
   id: TabId
@@ -20,16 +20,21 @@ const TABS: TabDefinition[] = [
   { id: 'care', label: 'tabs.care', Icon: CareIcon }
 ]
 
+/** Only shown while the winter pack is on (Dec 1 – Jan 7). */
+const WINTER_TAB: TabDefinition = { id: 'advent', label: 'tabs.advent', Icon: SnowflakeIcon }
+
 interface TabsProps {
   active: TabId
   onChange: (tab: TabId) => void
+  winter: boolean
   t: TFunction
 }
 
-export function Tabs({ active, onChange, t }: TabsProps) {
+export function Tabs({ active, onChange, winter, t }: TabsProps) {
+  const tabs = winter ? [TABS[0], WINTER_TAB, ...TABS.slice(1)] : TABS
   return (
     <nav className="flex gap-1 rounded-xl bg-ink-900/[0.05] p-1">
-      {TABS.map(({ id, label, Icon }) => {
+      {tabs.map(({ id, label, Icon }) => {
         const isActive = id === active
         return (
           <button
@@ -45,7 +50,12 @@ export function Tabs({ active, onChange, t }: TabsProps) {
             )}
           >
             <Icon size={14} className={isActive ? 'text-white' : ''} />
-            <span className="max-w-full truncate px-0.5 text-[8.5px] font-extrabold uppercase leading-none tracking-[0.02em]">
+            <span
+              className={cn(
+                'max-w-full truncate px-0.5 font-extrabold uppercase leading-none tracking-[0.02em]',
+                winter ? 'text-[8px]' : 'text-[8.5px]'
+              )}
+            >
               {t(label)}
             </span>
           </button>

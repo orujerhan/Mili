@@ -1,5 +1,5 @@
 import { version } from '../../../../package.json'
-import type { Language, Settings } from '@shared/types'
+import type { Language, Settings, WinterMode } from '@shared/types'
 import { useUpdate } from '../hooks/useUpdate'
 import type { TFunction } from '../lib/i18n'
 import { ACCENT_SWATCHES } from '../lib/theme'
@@ -126,6 +126,17 @@ export function SettingsPanel({ settings, onPatch, onClose, t }: SettingsPanelPr
               aria-label={t('settings.primaryColor')}
               onChange={(event) => onPatch({ accent: event.target.value })}
               className="h-7 w-10 cursor-pointer rounded-lg border border-ink-900/10 bg-white p-0.5"
+            />
+          </Row>
+          <Row title={t('settings.winter')} hint={t('settings.winterHint')}>
+            <Segmented<WinterMode>
+              value={settings.winterMode}
+              onChange={(winterMode) => onPatch({ winterMode })}
+              options={[
+                { value: 'auto', label: t('settings.winterAuto') },
+                { value: 'always', label: t('settings.winterOn') },
+                { value: 'off', label: t('settings.winterOff') }
+              ]}
             />
           </Row>
         </Section>

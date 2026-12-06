@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
+  AdventState,
   AppData,
   LyricsResult,
   MediaCommand,
@@ -32,6 +33,8 @@ const bridge: MiliBridge = {
   setTasks: (tasks: Task[]) => ipcRenderer.invoke('app:set-tasks', tasks) as Promise<void>,
   setNote: (note: string) => ipcRenderer.invoke('app:set-note', note) as Promise<void>,
   setWater: (water: WaterState) => ipcRenderer.invoke('app:set-water', water) as Promise<void>,
+  setAdvent: (advent: AdventState) =>
+    ipcRenderer.invoke('app:set-advent', advent) as Promise<void>,
   setPomodoroStats: (stats: PomodoroStats) =>
     ipcRenderer.invoke('app:set-pomodoro-stats', stats) as Promise<void>,
   mediaCommand: (command: MediaCommand) =>

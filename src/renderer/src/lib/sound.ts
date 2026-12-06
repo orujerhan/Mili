@@ -55,3 +55,10 @@ export function playConfirm(): void {
   tone(523.25, 0, 0.14, 0.05)
   tone(783.99, 0.08, 0.18, 0.04)
 }
+
+/** Bright little bell for advent doors (and the winter chime, door 12). */
+export function playBell(): void {
+  tone(1046.5, 0, 0.35, 0.09, 'triangle')
+  tone(1567.98, 0.06, 0.5, 0.05, 'sine')
+  tone(2093, 0.14, 0.4, 0.02, 'sine')
+}

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1300" width="800" height="1300">
+  <g fill="#d8eaf5">
+    <circle cx="96" cy="150" r="2.6" />
+    <circle cx="182" cy="96" r="1.8" />
+    <circle cx="268" cy="188" r="2" />
+    <circle cx="352" cy="118" r="1.6" />
+    <circle cx="438" cy="164" r="2.4" />
+    <circle cx="522" cy="104" r="1.8" />
+    <circle cx="608" cy="196" r="2.2" />
+    <circle cx="692" cy="132" r="1.7" />
+    <circle cx="742" cy="222" r="2.4" />
+    <circle cx="140" cy="252" r="1.5" />
+    <circle cx="592" cy="300" r="1.6" />
+    <circle cx="70" cy="352" r="1.8" />
+    <circle cx="742" cy="404" r="1.5" />
+  </g>
+
+  <g fill="#e6f1f8">
+    <path d="M0 1092c98-38 196-56 292-30 96 26 168 62 268 44s156-46 240-30v224H0z" />
+  </g>
+  <g fill="#dbecf5">
+    <path d="M0 1164c86-30 166-18 246 12s170 52 262 30 178-48 292-22v116H0z" />
+  </g>
+
+  <g fill="#cfe4f0">
+    <path d="M96 1300v-96l-34 24 20-46-30 8 48-64 48 64-30-8 20 46-34-24v96z" />
+    <path d="M640 1300v-72l-26 18 15-34-22 6 36-48 36 48-22-6 15 34-26-18v72z" />
+  </g>
+  <g fill="#dcecf5">
+    <path d="M4 1300v-58l-2 0 34-46 34 46h-2v58z" />
+    <path d="M742 1300v-50l24-34 30 34v50z" />
+  </g>
+</svg>

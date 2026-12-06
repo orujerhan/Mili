@@ -7,6 +7,9 @@ export type Language = 'en' | 'ru'
 export type Priority = 'low' | 'normal' | 'high'
 export type MascotMood = 'idle' | 'vibing' | 'focused' | 'sleepy' | 'happy'
 export type PomodoroPhase = 'work' | 'short' | 'long'
+/** Winter pack: off, always, or December 1 – January 7. */
+export type WinterMode = 'auto' | 'always' | 'off'
+export type SnowDensity = 'light' | 'heavy'
 
 export interface PomodoroSettings {
   /** work session length in minutes */
@@ -57,6 +60,12 @@ export interface Settings {
   waterGoal: number
   /** last top-left of the island window, null means top-center */
   islandPosition: IslandPosition | null
+  winterMode: WinterMode
+  snowDensity: SnowDensity
+  /** garland unlocked on door 24 */
+  winterGarland: boolean
+  /** snowman companion unlocked on door 18 */
+  winterSnowman: boolean
 }
 
 export interface Task {
@@ -74,6 +83,13 @@ export interface WaterState {
   count: number
 }
 
+/** Opened advent doors, scoped to one calendar year. */
+export interface AdventState {
+  year: number
+  /** 1–24, sorted ascending */
+  opened: number[]
+}
+
 export interface PomodoroStats {
   date: string
   completed: number
@@ -87,6 +103,7 @@ export interface AppData {
   pomodoroStats: PomodoroStats
   /** local day key → finished focus sessions, kept for the weekly chart */
   pomodoroHistory: Record<string, number>
+  advent: AdventState
 }
 
 /** State pushed from the main process on every media poll. */
@@ -172,6 +189,7 @@ export interface MiliBridge {
   setTasks: (tasks: Task[]) => Promise<void>
   setNote: (note: string) => Promise<void>
   setWater: (water: WaterState) => Promise<void>
+  setAdvent: (advent: AdventState) => Promise<void>
   setPomodoroStats: (stats: PomodoroStats) => Promise<void>
   mediaCommand: (command: MediaCommand) => Promise<void>
   seekMedia: (positionMs: number) => Promise<void>
@@ -224,7 +242,11 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   reminders: { stretchEnabled: true, stretchMinutes: 50, eyeEnabled: true, eyeMinutes: 20 },
   waterGoal: 8,
-  islandPosition: null
+  islandPosition: null,
+  winterMode: 'auto',
+  snowDensity: 'light',
+  winterGarland: true,
+  winterSnowman: true
 }
 
 export function localDayKey(date = new Date()): string {
@@ -242,6 +264,7 @@ export function createDefaultData(): AppData {
     note: '',
     water: { date: today, count: 0 },
     pomodoroStats: { date: today, completed: 0 },
-    pomodoroHistory: {}
+    pomodoroHistory: {},
+    advent: { year: new Date().getFullYear(), opened: [] }
   }
 }

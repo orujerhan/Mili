@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { AppData, PomodoroStats, Settings, Task, WaterState } from '@shared/types'
+import type {
+  AdventState,
+  AppData,
+  PomodoroStats,
+  Settings,
+  Task,
+  WaterState
+} from '@shared/types'
 
 export function useAppData() {
   const [data, setData] = useState<AppData | null>(null)
@@ -46,10 +53,15 @@ export function useAppData() {
     void window.mili.setWater(water)
   }, [])
 
+  const setAdvent = useCallback((advent: AdventState) => {
+    setData((prev) => (prev ? { ...prev, advent } : prev))
+    void window.mili.setAdvent(advent)
+  }, [])
+
   const setPomodoroStats = useCallback((stats: PomodoroStats) => {
     setData((prev) => (prev ? { ...prev, pomodoroStats: stats } : prev))
     void window.mili.setPomodoroStats(stats)
   }, [])
 
-  return { data, patchSettings, setTasks, setNote, setWater, setPomodoroStats }
+  return { data, patchSettings, setTasks, setNote, setWater, setAdvent, setPomodoroStats }
 }

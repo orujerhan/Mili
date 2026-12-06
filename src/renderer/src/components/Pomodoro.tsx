@@ -10,6 +10,8 @@ interface PomodoroProps {
   settings: Settings
   /** local day key → finished focus sessions */
   history: Record<string, number>
+  /** door 12 added the 10/5 cosy preset */
+  cozy: boolean
   onPatch: (patch: Partial<Settings>) => void
   t: TFunction
 }
@@ -24,7 +26,11 @@ const PRESETS = [
   { id: 'sprint', label: '15 / 3', work: 15, short: 3, long: 10 }
 ] as const
 
-export function Pomodoro({ controller, settings, history, onPatch, t }: PomodoroProps) {
+/** Unlocked by advent door 12. */
+const COZY_PRESET = { id: 'cozy', label: '10 / 5', work: 10, short: 5, long: 10 }
+
+export function Pomodoro({ controller, settings, history, cozy, onPatch, t }: PomodoroProps) {
+  const presets = cozy ? [...PRESETS, COZY_PRESET] : PRESETS
   const { phase, running, remainingMs, progress, sessionsToday } = controller
 
   const label =
@@ -129,7 +135,7 @@ export function Pomodoro({ controller, settings, history, onPatch, t }: Pomodoro
           </div>
 
           <div className="mt-3 flex items-center gap-1.5">
-            {PRESETS.map((preset) => {
+            {presets.map((preset) => {
               const active =
                 settings.pomodoro.work === preset.work &&
                 settings.pomodoro.short === preset.short &&
