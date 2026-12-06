@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  adventYearFor,
   DEFAULT_SETTINGS,
   localDayKey,
   type AdventState,
@@ -76,7 +77,7 @@ export default function App() {
   const idle = useIdle(12)
 
   const winterOn = isWinterActive(settings.winterMode, now)
-  const adventYear = now.getFullYear()
+  const adventYear = adventYearFor(now)
   const advent: AdventState =
     data?.advent && data.advent.year === adventYear
       ? data.advent

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { AdventState, Settings } from '@shared/types'
+import type { AdventState, MascotMood, Settings } from '@shared/types'
 import {
   ADVENT_DOORS,
   STICKERS,
@@ -12,9 +12,13 @@ import {
   type AdventDoor
 } from '../lib/advent'
 import type { TFunction } from '../lib/i18n'
+import { mascotSprite } from '../lib/mascot'
 import { cn } from '../lib/utils'
 import { Segmented, Toggle } from './ui'
-import { GiftBox, Sticker, winterBunniesUrl, winterCardUrl } from './WinterArt'
+import { GiftBox, Sticker, winterCardUrl } from './WinterArt'
+
+/** The January card shows Mili in every mood, not one more sticker sheet. */
+const THANKS_MOODS: MascotMood[] = ['idle', 'happy', 'focused', 'vibing', 'sleepy']
 import { SnowflakeIcon } from './icons'
 
 interface AdventProps {
@@ -64,6 +68,9 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
   const finale = isChristmas(today) || today.getMonth() === 0
   /** January 1–7: the pack is packing up, so the card becomes a thank-you. */
   const wrapping = today.getMonth() === 0 && today.getDate() <= WINTER_WRAP_DAY
+  const thanksMoods = THANKS_MOODS.map((mood) => mascotSprite(mood)).filter(
+    (url): url is string => Boolean(url)
+  )
 
   return (
     <div className="animate-rise space-y-2">
@@ -238,13 +245,18 @@ export function Advent({ advent, settings, history, today, revealed, onOpen, onP
         <div className="glass border-accent-cyan/25 bg-white px-3.5 py-3">
           {wrapping ? (
             <>
-              {winterBunniesUrl && (
-                <img
-                  src={winterBunniesUrl}
-                  alt=""
-                  draggable={false}
-                  className="mx-auto mb-2 block w-[58%] max-w-[200px] select-none"
-                />
+              {thanksMoods.length > 0 && (
+                <div className="mb-2 flex items-end justify-center gap-0.5">
+                  {thanksMoods.map((mood) => (
+                    <img
+                      key={mood}
+                      src={mood}
+                      alt=""
+                      draggable={false}
+                      className="h-[44px] w-[44px] select-none object-contain"
+                    />
+                  ))}
+                </div>
               )}
               <p className="text-[11px] font-extrabold text-ink-900">{t('advent.thanks')}</p>
               <p className="mt-1 text-[10px] leading-relaxed text-ink-900/55">

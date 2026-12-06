@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import {
+  adventYearFor,
   createDefaultData,
   DEFAULT_SETTINGS,
   localDayKey,
@@ -82,9 +83,9 @@ function coerceSettings(input: Partial<Settings> | undefined): Settings {
   }
 }
 
-/** Doors belong to one calendar year; a stale year starts empty. */
+/** Doors belong to one season; a stale season starts empty. */
 function coerceAdvent(value: unknown): AdventState {
-  const year = new Date().getFullYear()
+  const year = adventYearFor()
   if (!value || typeof value !== 'object') return { year, opened: [] }
   const raw = value as { year?: unknown; opened?: unknown }
   const stored = typeof raw.year === 'number' && Number.isFinite(raw.year) ? Math.trunc(raw.year) : year
@@ -169,7 +170,7 @@ function rolloverDay(): void {
   if (data.pomodoroStats.date !== today) {
     data.pomodoroStats = { date: today, completed: 0 }
   }
-  const year = new Date().getFullYear()
+  const year = adventYearFor()
   if (data.advent.year !== year) {
     data.advent = { year, opened: [] }
   }

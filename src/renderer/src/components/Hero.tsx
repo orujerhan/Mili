@@ -47,8 +47,8 @@ export function Hero({
         <Mascot mood={mood} size={94} />
         {snowman && (
           <Snowman
-            size={30}
-            className="pointer-events-none absolute -bottom-0.5 -left-2 drop-shadow-[0_3px_6px_rgba(20,22,32,0.16)]"
+            size={34}
+            className="pointer-events-none absolute -bottom-1 -left-1.5 drop-shadow-[0_4px_8px_rgba(20,22,32,0.14)]"
           />
         )}
       </div>

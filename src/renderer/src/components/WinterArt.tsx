@@ -11,7 +11,6 @@ type ArtProps = SVGProps<SVGSVGElement> & { size?: number }
  *                                      holly, bauble, bell
  *   assets/winter_gift_<id>.png      → door 6, 12, 18 and 24 presents
  *   assets/winter_card.png           → the card that closes the calendar
- *   assets/winter_bunnies.png        → January's thank-you sheet
  * Restart the dev server after dropping files in.
  */
 const drawnSnowman = import.meta.glob('../../../../assets/winter_snowman.png', {
@@ -35,17 +34,10 @@ const drawnCard = import.meta.glob('../../../../assets/winter_card.png', {
   query: '?url',
   import: 'default'
 }) as Record<string, string>
-const drawnBunnies = import.meta.glob('../../../../assets/winter_bunnies.png', {
-  eager: true,
-  query: '?url',
-  import: 'default'
-}) as Record<string, string>
 
 const snowmanUrl: string | undefined = Object.values(drawnSnowman)[0]
 /** The painted card that closes the calendar on December 25. */
 export const winterCardUrl: string | undefined = Object.values(drawnCard)[0]
-/** The 4×4 sheet of Mili bunnies for January's thank-you card. */
-export const winterBunniesUrl: string | undefined = Object.values(drawnBunnies)[0]
 
 /** Collectible doors' artwork — flat strokes, same weight as the icon set. */
 export function Sticker({

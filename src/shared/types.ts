@@ -249,6 +249,14 @@ export const DEFAULT_SETTINGS: Settings = {
   winterSnowman: true
 }
 
+/**
+ * The Advent season runs December 1 – January 7, so January still belongs to the
+ * December that started it: opened doors and the wrap-up card stay intact.
+ */
+export function adventYearFor(date = new Date()): number {
+  return date.getMonth() === 0 ? date.getFullYear() - 1 : date.getFullYear()
+}
+
 export function localDayKey(date = new Date()): string {
   const year = date.getFullYear()
   const month = `${date.getMonth() + 1}`.padStart(2, '0')
@@ -265,6 +273,6 @@ export function createDefaultData(): AppData {
     water: { date: today, count: 0 },
     pomodoroStats: { date: today, completed: 0 },
     pomodoroHistory: {},
-    advent: { year: new Date().getFullYear(), opened: [] }
+    advent: { year: adventYearFor(), opened: [] }
   }
 }
