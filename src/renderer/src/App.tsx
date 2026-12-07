@@ -35,7 +35,8 @@ import {
   daysUntilChristmas,
   isChristmas,
   isWinterActive,
-  lastOpenableDoor
+  lastOpenableDoor,
+  todayDoor
 } from './lib/advent'
 import { useI18n } from './lib/i18n'
 import { winterBackground } from './lib/winter'
@@ -83,6 +84,9 @@ export default function App() {
       ? data.advent
       : { year: adventYear, opened: [] }
   const cozyUnlocked = winterOn && advent.opened.includes(12)
+  /** The day's door is still closed — the tab and the pill wear a dot for it. */
+  const todaysDoor = winterOn ? todayDoor(now) : null
+  const doorPending = todaysDoor !== null && !advent.opened.includes(todaysDoor)
   const chime = cozyUnlocked ? playBell : playChime
 
   const toastTimer = useRef<number | null>(null)
@@ -521,6 +525,7 @@ export default function App() {
       noticeTitle={notice?.title ?? ''}
       onExpand={expandIsland}
       winter={winterOn}
+      pending={doorPending}
       t={t}
     />
   )
@@ -619,7 +624,7 @@ export default function App() {
           />
 
           <div className="px-3">
-            <Tabs active={tab} onChange={setTab} winter={winterOn} t={t} />
+            <Tabs active={tab} onChange={setTab} winter={winterOn} pending={doorPending} t={t} />
           </div>
 
           <main className="scroll-thin mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-2">

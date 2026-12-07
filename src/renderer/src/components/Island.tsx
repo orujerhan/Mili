@@ -18,6 +18,8 @@ interface IslandPillProps {
   onExpand: () => void
   /** winter pack: the pill wears a little tree instead of Mili's face */
   winter?: boolean
+  /** today's advent door is still closed */
+  pending?: boolean
   t: TFunction
 }
 
@@ -35,6 +37,7 @@ export function IslandPill({
   noticeTitle,
   onExpand,
   winter,
+  pending,
   t
 }: IslandPillProps) {
   const hoverTimer = useRef<number | null>(null)
@@ -63,24 +66,25 @@ export function IslandPill({
         onMouseMove={startHover}
         onMouseLeave={cancelHover}
         onClick={onExpand}
-        aria-label={t('header.expand')}
-        title={t('header.expand')}
+        aria-label={pending ? `${t('header.expand')} — ${t('advent.pending')}` : t('header.expand')}
+        title={pending ? t('advent.pending') : t('header.expand')}
         className="group flex h-full w-full items-center gap-2 rounded-full bg-white px-2.5 shadow-island transition hover:bg-[#fbfcfd]"
       >
-        {artwork ? (
-          <img
-            src={artwork}
-            alt=""
-            draggable={false}
-            className="h-9 w-9 shrink-0 rounded-lg object-cover"
-          />
-        ) : winter ? (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center">
+        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center">
+          {artwork ? (
+            <img src={artwork} alt="" draggable={false} className="h-9 w-9 rounded-lg object-cover" />
+          ) : winter ? (
             <Sticker id="tree" size={28} />
-          </span>
-        ) : (
-          <Mascot mood={mood} size={30} />
-        )}
+          ) : (
+            <Mascot mood={mood} size={30} />
+          )}
+          {pending ? (
+            <span
+              aria-hidden="true"
+              className="absolute -right-0.5 -top-0.5 h-[7px] w-[7px] rounded-full bg-[#e2628c] ring-2 ring-white"
+            />
+          ) : null}
+        </span>
 
         <span className="num text-[16px] font-bold leading-none tracking-tight text-ink-900">
           {hours}
